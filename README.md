@@ -1,123 +1,214 @@
 # AWS Zero-Trust Landing Zone
 
 ![Terraform](https://img.shields.io/badge/Terraform-1.17.3-844FBA?logo=terraform&logoColor=white)
-![AWS](https://img.shields.io/badge/AWS-Zero--Trust%20Landing%20Zone-FF9900?logo=amazonwebservices&logoColor=white)
+![AWS Provider](https://img.shields.io/badge/hashicorp%2Faws-6.75.0-FF9900?logo=amazonwebservices&logoColor=white)
 ![OIDC only](https://img.shields.io/badge/AWS%20credentials-OIDC%20only-2EA44F)
-![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 ![Security and Lint](https://github.com/kpdagrt22/aws-zero-trust-landing-zone-tf/actions/workflows/security-and-lint.yml/badge.svg?branch=main)
+![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 
-![Roadmap: Governance](https://img.shields.io/badge/roadmap-governance%20baseline-2EA44F)
-![Roadmap: Terraform core](https://img.shields.io/badge/roadmap-terraform%20core%20next-FBCA04)
-![Roadmap: Security hardening](https://img.shields.io/badge/roadmap-security%20hardening%20planned-orange)
-![Roadmap: Cost guardrails](https://img.shields.io/badge/roadmap-cost%20guardrails%20planned-orange)
+![Roadmap](https://img.shields.io/badge/roadmap-foundation%20%7C%20security%20%7C%20cost%20guardrails-2EA44F)
+![Lifecycle](https://img.shields.io/badge/lab-ephemeral%20with%20one--command%20teardown-1D76DB)
 
-A modular, review-gated AWS security landing zone built with Terraform, designed around short-lived GitHub Actions OIDC credentials, private-by-default networking, customer-managed encryption keys, continuous detection, and explicit cost guardrails.
+A modular, review-gated AWS security landing zone built in Terraform. It combines GitHub Actions OIDC with split plan/apply IAM roles, a least-privilege permissions boundary, encrypted remote state, AWS Budgets guardrails, a KMS CMK, a private-by-default two-AZ VPC with VPC endpoints and Flow Logs, and a multi-service security baseline (CloudTrail, GuardDuty, AWS Config, and Security Hub).
 
-## Executive Overview
+## Executive Summary
 
-This repository is the control plane for a repeatable zero-trust AWS foundation. It is intended for platform and security engineers who need an auditable baseline that can be composed across environments without long-lived cloud credentials or implicit trust.
+This repository demonstrates how to build a production-minded AWS foundation without long-lived access keys or implicit trust:
 
-The design is guided by four outcomes:
+- **Persistent control plane** (`live/foundation/`): near-zero-cost GitHub Actions OIDC roles, a CI permissions boundary, and a monthly AWS Cost budget with tiered email notifications.
+- **Ephemeral dev lab** (`live/dev/`): 100% disposable KMS, VPC, and security-baseline resources, destroyed after each session with one command.
+- **Bootstrap state layer** (`bootstrap/`): hardened S3 remote state and DynamoDB locking, deliberately kept near zero cost with SSE-S3 and no KMS CMK in bootstrap.
+- **Policy and supply-chain gates**: Gitleaks, Terraform fmt/validate, TFLint, and Checkov with soft-fail disabled run on every pull request before merge.
 
-- **No standing credentials** — GitHub Actions federates into AWS through OIDC and assumes tightly scoped roles with short-lived sessions.
-- **Private by default** — workloads reach AWS services through VPC endpoints; public ingress and unrestricted egress are exceptions that require review.
-- **Evidence by default** — CloudTrail, GuardDuty, Security Hub, and centralized logging make security posture observable.
-- **Cost as a security property** — every cost-bearing module must define budgets, TTL behavior, and a deterministic teardown path.
+No workflow applies Terraform automatically. The operator runs bootstrap, foundation, and dev plans/applies from a trusted workstation using short-lived AWS IAM Identity Center credentials. **No AWS credentials or account IDs are stored in this repository.**
 
-> **Current status — governance and security baseline (Phase 0).** This commit contains repository governance, security policy, CI enforcement, and architecture documentation. The Terraform modules described below are the committed target architecture and will be delivered through reviewed pull requests. **No AWS resources are provisioned by this commit.**
+## Certification Alignment
 
-## Architecture Summary
+| Certification / domain | Where it is demonstrated |
+| --- | --- |
+| **AWS Certified Security – Specialty (SCS-C02): Detection** | Multi-region CloudTrail with log-file validation and KMS encryption, GuardDuty, AWS Config, Security Hub (CIS v3.0.0 + FSBP v1.0.0), VPC Flow Logs, CloudTrail CloudWatch Logs. |
+| **SCS-C02: Incident Response** | Centralized audit bucket/prefixes, encrypted log groups, network Flow Logs, deterministic teardown and state-empty assertion. |
+| **SCS-C02: Infrastructure Security** | Two-AZ VPC, public IP auto-assignment disabled, no NAT Gateway, locked default security group, HTTPS-443-only endpoint SG, no SSH or `0.0.0.0/0` ingress, S3/STS/ECR endpoints. |
+| **SCS-C02: Identity and Access Management** | GitHub OIDC federation, repo-scoped plan role, exact-branch apply role, permissions boundary, no IAM users or static keys. |
+| **SCS-C02: Data Protection** | KMS CMK with 365-day rotation, confused-deputy-safe key policy, SSE-KMS audit bucket with bucket key, TLS-only bucket policy, encrypted Flow Logs and CloudTrail logs. |
+| **SCS-C02: Management and Security Governance** | AWS Budgets thresholds, mandatory tagging, ADRs, CI policy gates, PR-based change control, teardown runbooks. |
+| **HashiCorp Terraform Associate** | Reusable modules with typed/validated variables and outputs, provider/version constraints, remote S3 backend + DynamoDB locking, cross-platform lock files, plan/apply/destroy workflows, module composition in `live/`. |
+
+## Architecture
 
 ```mermaid
-flowchart LR
-    PR["Pull request"] --> CI["security-and-lint<br/>Gitleaks · Terraform fmt · TFLint · Checkov"]
-    CI -->|"Merge to main"| OIDC["GitHub OIDC<br/>short-lived token"]
-    OIDC --> STS["AWS STS<br/>repo and ref scoped role"]
-    STS --> TF["Terraform plan / apply"]
-
-    subgraph LZ["Zero-trust landing zone (target state)"]
-        direction TB
-        NET["Private network<br/>VPC · private subnets · VPC endpoints"]
-        KMS["Encryption<br/>KMS CMKs · rotation · key policies"]
-        DET["Audit and detection<br/>CloudTrail · GuardDuty · Security Hub"]
-        BASE["Hardened baselines<br/>S3 · IAM · logging"]
-        COST["Cost guardrails<br/>Budgets · TTL · teardown"]
+flowchart TB
+    subgraph Workstation["Operator workstation · short-lived IAM Identity Center session"]
+        BOOT["bootstrap/<br/>S3 remote state · DynamoDB lock table · state-access IAM policy"]
+        FOUND["live/foundation/<br/>persistent: OIDC roles · permissions boundary · monthly budget"]
+        DEV["live/dev/<br/>ephemeral: KMS CMK · zero-trust VPC · security baseline"]
+        BOOT -->|"bootstrap.backend.hcl"| FOUND
+        BOOT -->|"bootstrap.backend.hcl"| DEV
     end
 
-    TF --> NET
-    TF --> KMS
-    TF --> DET
-    TF --> BASE
-    TF --> COST
+    subgraph GitHub["GitHub"]
+        CI["security-and-lint<br/>Gitleaks · fmt · validate · TFLint · Checkov"]
+        VERIFY["AWS OIDC Verify (manual)<br/>workflow_dispatch"]
+    end
+
+    subgraph AWS["AWS account · ap-south-1 by default"]
+        IAM["iam-oidc<br/>plan role · apply role · permissions boundary"]
+        BUDGET["budgets<br/>monthly COST budget · alert emails"]
+        KMS["kms<br/>platform CMK · 365-day rotation"]
+        VPC["vpc<br/>2 AZs · no NAT · S3/STS/ECR endpoints · Flow Logs"]
+        SEC["security-baseline<br/>CloudTrail · GuardDuty · Config · Security Hub"]
+        KMS --> VPC
+        KMS --> SEC
+    end
+
+    CI -->|"required check before merge"| VERIFY
+    VERIFY -->|"short-lived OIDC session"| IAM
+    FOUND --> IAM
+    FOUND --> BUDGET
+    DEV --> KMS
+    DEV --> VPC
+    DEV --> SEC
 ```
 
-### Target Module Map
+**Lifecycle model**
 
-The landing zone will be composed from small, independently consumable modules. Module paths and interfaces will be introduced through reviewed pull requests and recorded in ADRs where decisions are significant.
+1. `bootstrap/` runs once with a short-lived admin session and creates the remote S3 state bucket, DynamoDB lock table, and state-access IAM policy. Its own local state is git-ignored.
+2. `live/foundation/` uses the remote backend and creates persistent, near-zero-cost CI identity (`modules/iam-oidc`) and budget guardrails (`modules/budgets`).
+3. `live/dev/` uses the remote backend and creates the disposable lab (`modules/kms`, `modules/vpc`, `modules/security-baseline`). `make destroy-dev` tears it down and fails if any resource remains.
 
-| Target module | Responsibility | Primary zero-trust control |
+## Module Inventory
+
+| Module / stack | Lifecycle | Responsibility | Primary zero-trust control |
+| --- | --- | --- | --- |
+| `bootstrap/` | One-time, local state | S3 state bucket (versioning, SSE-S3, public-access block, TLS-only policy, lifecycle), DynamoDB lock table (PITR, SSE), scoped state IAM policy | Hardened, low-cost remote state with deterministic access |
+| `modules/iam-oidc/` | Persistent via `live/foundation` | Conditional GitHub OIDC provider, plan role (`StringLike` repo subject), apply role (`StringEquals` exact branch + audience), shared permissions boundary, optional state policy attachment | No static credentials; least-privilege CI identity |
+| `modules/budgets/` | Persistent via `live/foundation` | Monthly `COST` budget at $50 default; ACTUAL 20/50/100% and FORECASTED 80/100% email notifications | Spend visibility and early-warning cost control |
+| `modules/kms/` | Ephemeral via `live/dev` | Platform CMK with 365-day rotation, lab-friendly 7-day deletion window, alias, root/CloudWatch Logs/CloudTrail/Config key policy | Encryption with explicit service principals and confused-deputy conditions |
+| `modules/vpc/` | Ephemeral via `live/dev` | Two pinned AZs, 2 public + 2 private subnets, IGW/public route table, zero NAT Gateways, locked default SG, HTTPS-only endpoint SG, S3 Gateway + optional STS/ECR Interface endpoints, KMS-encrypted Flow Logs via scoped IAM role | Private-by-default network; no implicit internet path |
+| `modules/security-baseline/` | Ephemeral via `live/dev` | Shared hardened audit S3 bucket, multi-region CloudTrail, GuardDuty, AWS Config, Security Hub (CIS v3.0.0 + FSBP v1.0.0) | Continuous audit, configuration, threat detection, and posture management |
+
+## Security Controls and Zero-Trust Guardrails
+
+| Control | Implementation | Verification / evidence |
 | --- | --- | --- |
-| `identity-oidc` | GitHub OIDC provider, repository/ref-scoped IAM roles, permission boundaries | Short-lived, least-privilege CI identity |
-| `network-baseline` | VPC, private subnets, route tables, VPC endpoints, egress policy | No implicit public network path |
-| `kms-baseline` | Customer-managed keys, rotation, least-privilege key policies | Data protection with explicit key authorization |
-| `audit-detection` | CloudTrail, GuardDuty, Security Hub, centralized log retention | Continuous visibility and threat detection |
-| `secure-storage` | Hardened S3 and logging buckets with TLS/public-access enforcement | Encrypted, non-public data stores |
-| `cost-guardrails` | Budgets, TTL tags, expiry scheduling, teardown controls | Spend limits and ephemeral environments by default |
+| Zero static AWS credentials | GitHub Actions OIDC provider; plan/apply roles use short-lived STS sessions; no IAM users or access keys | `modules/iam-oidc`, manual `aws-oidc-verify.yml` workflow, CI secret scanning |
+| Split CI privileges | Plan role is read-only plus state access; apply role is trusted only for `repo:<org>/<repo>:ref:refs/heads/main` with `StringEquals` on `aud` and `sub` | OIDC trust policies, `modules/iam-oidc/README.md`, ADR-001 |
+| Permissions boundary | Explicit allowlists for scoped landing-zone services; explicit denies for account/billing/org takeover, static IAM users/keys, and disabling/deleting CloudTrail, GuardDuty, Security Hub, or KMS keys; global actions use `aws:PrincipalAccount`, regional use `aws:RequestedRegion` | `modules/iam-oidc/main.tf`, Checkov IAM checks |
+| KMS key protection | 365-day automatic rotation, least-privilege key policy with SourceAccount and encryption-context conditions; CloudTrail `DescribeKey` split from log encryption for multi-region safety | `modules/kms/main.tf`, Checkov `CKV_AWS_7`, `CKV_AWS_33`, `CKV_AWS_227` |
+| Private networking only | No NAT Gateway; private subnets have no internet route; S3 Gateway endpoint + STS/ECR Interface endpoints; no SSH rules; no `0.0.0.0/0` ingress; default SG locked | `modules/vpc/main.tf`, ADR-002 |
+| Data protection at rest and in transit | KMS CMK SSE-KMS on audit bucket with bucket key; SSE-KMS CloudWatch log groups; TLS-only audit bucket policy; encrypted VPC Flow Logs | `modules/kms`, `modules/security-baseline`, `modules/vpc` |
+| Audit and detection | Multi-region CloudTrail with log-file validation + CloudWatch Logs; GuardDuty (`SIX_HOURS`); AWS Config (all supported + global resource types); Security Hub with CIS v3.0.0 and FSBP v1.0.0 | `modules/security-baseline`, Security Hub standards ARNs, Config delivery channel |
+| Supply-chain and IaC gates | Gitleaks, `terraform fmt -check -recursive`, `terraform validate` per root, TFLint, Checkov with `soft_fail: false`; all GitHub Actions pinned to full 40-char SHAs | `.github/workflows/security-and-lint.yml`, branch protection |
+| Change control and disclosure | PR-only `main`, required `security-and-lint` check, force pushes/deletions blocked, private vulnerability disclosure in `SECURITY.md` | GitHub branch protection, `SECURITY.md` |
 
-## Security Controls
+## AWS Cost Governance
 
-| Control | Target implementation | Status |
+| Component | Estimated cost | Guardrail |
 | --- | --- | --- |
-| Change control | Pull requests required on `main`; `security-and-lint` must pass; force pushes and deletions blocked | Active |
-| Secret scanning | GitHub secret scanning, push protection, and Gitleaks in CI | Active |
-| IaC quality gate | `terraform fmt -check -recursive`, TFLint, and Checkov with soft-fail disabled | Active in CI |
-| Vulnerability disclosure | Private GitHub Security Advisories process in [`SECURITY.md`](SECURITY.md) | Active |
-| State hygiene | Terraform state, plans, variable files, and override files are git-ignored | Active; remote encrypted backend planned |
-| Zero static AWS credentials | GitHub OIDC federation to short-lived STS sessions; no AWS keys in code or GitHub secrets | OIDC role module on roadmap |
-| Least-privilege IAM | Per-module roles and policies, permission boundaries, explicit trust conditions | Roadmap |
-| Encryption | KMS CMKs with rotation and least-privilege key policies; TLS-only storage | Roadmap |
-| Private networking | Private subnets, VPC endpoints, restricted egress, no public management ingress | Roadmap |
-| Audit and detection | CloudTrail, GuardDuty, Security Hub, and central log retention | Roadmap |
-| Cost guardrails | AWS Budgets, TTL tagging, expiry automation, deterministic teardown | Policy active; automation on roadmap |
+| OIDC provider, IAM roles/policy, permissions boundary | $0 | No static keys; short-lived sessions |
+| AWS Budgets | $0 for budget and email notifications | Monthly `$50` default; ACTUAL 20/50/100% and FORECASTED 80/100% thresholds |
+| Bootstrap S3 state + DynamoDB lock table | Cents per month | SSE-S3 (no KMS CMK), on-demand DynamoDB + PITR, lifecycle noncurrent expiry 90 days, `force_destroy = false` |
+| NAT Gateway (deliberately absent) | Avoided ~$32/month per AZ + data fees | No NAT by default; S3 Gateway endpoint is free |
+| Interface endpoints (3 services × 2 AZs) | ≈ **$0.06/hr** while running + minimal data processing | Ephemeral only; removed by `make destroy-dev` |
+| KMS CMK | ~$1/month prorated + negligible requests | 7-day lab deletion window; 365-day rotation |
+| CloudTrail, GuardDuty, AWS Config, Security Hub | Small usage-based lab charges | Lab-only lifecycle; 7-day CloudTrail CloudWatch Logs retention; S3 audit bucket deleted on teardown |
+| VPC Flow Logs + CloudTrail CloudWatch Logs | Minimal ingestion/storage | 7-day lab retention; production should use ≥365 days |
+| Audit S3 bucket | Minimal storage for a lab session | Versioned, SSE-KMS, bucket key, abort incomplete multipart 7 days, expire noncurrent versions 90 days |
 
-## Cost-Control Guarantee
+Default `$50` budget notification thresholds:
 
-The repository treats AWS spend as a security property. The following rules are a design contract for every module contributed to this project:
+| Notification type | Threshold | Default dollar amount |
+| --- | --- | --- |
+| `ACTUAL` | 20% | $10 |
+| `ACTUAL` | 50% | $25 |
+| `ACTUAL` | 100% | $50 |
+| `FORECASTED` | 80% | $40 |
+| `FORECASTED` | 100% | $50 |
 
-1. **No automatic apply.** CI only runs security and lint checks; no workflow applies Terraform to an AWS account.
-2. **No expensive defaults.** Modules must avoid always-on cost sinks such as NAT Gateways or oversized instances unless explicitly justified in the pull request.
-3. **Budgets and TTL before resources.** Cost-bearing changes must include AWS Budgets thresholds and TTL/expiry controls.
-4. **Mandatory tagging.** Cost-bearing resources must support `Owner`, `CostCenter`, `TTL`, and `ManagedBy` tags so spend and cleanup can be traced.
-5. **Deterministic teardown.** Every deployable example must document and test `terraform destroy`, and ephemeral environments must expire automatically.
+Email budget subscribers must confirm the AWS Budgets subscription email before alerts are delivered.
 
-At this commit, the repository provisions **zero AWS resources**, so ongoing AWS spend from this repository is **$0**.
+## Quickstart
 
-## Roadmap
+### Prerequisites
 
-- [x] **Phase 0 — Governance baseline:** Apache-2.0 license, security policy, CODEOWNERS, PR/issue templates, ADR template, CI security gate, branch protection, and labels.
-- [ ] **Phase 1 — Terraform foundation:** provider/version constraints, encrypted remote state with locking, module conventions, and OIDC bootstrap.
-- [ ] **Phase 2 — Core security baseline:** KMS CMKs, private network with VPC endpoints, hardened S3/logging, CloudTrail, GuardDuty, and Security Hub.
-- [ ] **Phase 3 — Cost guardrails:** budgets, TTL tagging, expiry automation, and teardown runbooks.
-- [ ] **Phase 4 — Validation:** Terraform tests, example stacks, policy-as-code coverage, and operational runbooks.
+- Terraform `>= 1.10.0` (tested with `1.17.3`; CI uses `1.17.3`).
+- AWS CLI v2 and short-lived AWS IAM Identity Center (SSO) credentials for an admin lab role. **Do not create or use root access keys.**
+- Bash (Git Bash or Linux) for Make targets and `scripts/teardown-dev.sh`.
+- GitHub CLI (`gh`) authenticated as the repository owner for setting Actions variables.
+
+### 1. Bootstrap remote state (once)
+
+```bash
+terraform -chdir=bootstrap init
+terraform -chdir=bootstrap plan -out=bootstrap.tfplan
+terraform -chdir=bootstrap apply bootstrap.tfplan
+terraform -chdir=bootstrap output -raw backend_hcl > bootstrap.backend.hcl
+```
+
+`bootstrap.backend.hcl` is git-ignored. The bootstrap stack's own local state (`bootstrap/terraform.tfstate`) is also git-ignored; keep it on a trusted admin workstation.
+
+### 2. Persistent foundation (OIDC + budgets)
+
+```bash
+cp live/foundation/terraform.tfvars.example live/foundation/terraform.tfvars
+# Edit live/foundation/terraform.tfvars: replace the placeholder alert address,
+# and optionally set state_access_policy_arn from `terraform -chdir=bootstrap output -raw state_access_policy_arn`.
+make plan-foundation
+make apply-foundation
+```
+
+Wire GitHub Actions variables for the manual OIDC verification workflow:
+
+```bash
+gh variable set AWS_PLAN_ROLE_ARN --body "$(terraform -chdir=live/foundation output -raw plan_role_arn)"
+gh variable set AWS_REGION --body "ap-south-1"
+```
+
+Then run **AWS OIDC Verify** from the GitHub Actions tab (`workflow_dispatch`). It fails fast if `AWS_PLAN_ROLE_ARN` is empty and prints a clean `aws sts get-caller-identity` result with the account ID masked.
+
+### 3. Ephemeral dev lab
+
+```bash
+cp live/dev/terraform.tfvars.example live/dev/terraform.tfvars
+make plan-dev
+make apply-dev
+```
+
+`live/dev/terraform.tfvars` is git-ignored. The dev stack uses `force_destroy_log_buckets = true` so the audit bucket can be removed during teardown. It uses the same short-lived admin session for apply; CI still never runs `terraform apply`.
+
+### 4. One-command teardown (mandatory after each lab session)
+
+```bash
+make destroy-dev
+# equivalent: bash scripts/teardown-dev.sh
+```
+
+The script verifies `bootstrap.backend.hcl`, re-initializes `live/dev` against it, runs `terraform -chdir=live/dev destroy -auto-approve`, and asserts `terraform -chdir=live/dev state list` is empty — exiting non-zero if any resource remains. Run this before ending every lab session so interface endpoint, KMS, logging, GuardDuty, Config, and Security Hub charges stop.
+
+## ADR Index
+
+- [ADR-001: GitHub OIDC with Split Plan/Apply Roles vs. Static AWS Keys](docs/adr/ADR-001-github-oidc-vs-static-keys.md)
+- [ADR-002: VPC Endpoints vs. NAT Gateway Cost/Security Trade-off](docs/adr/ADR-002-vpc-endpoints-cost-security-tradeoff.md)
+- [ADR template](docs/adr/000-template.md)
 
 ## Repository Layout
 
 ```text
 .
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   │   └── architecture-task.md
-│   ├── PULL_REQUEST_TEMPLATE.md
-│   └── workflows/
-│       └── security-and-lint.yml
-├── CODEOWNERS
-├── LICENSE
-├── README.md
-├── SECURITY.md
-├── .gitignore
-└── docs/
-    └── adr/
-        └── 000-template.md
+├── bootstrap/                         # one-time S3 + DynamoDB remote state bootstrapper
+├── modules/
+│   ├── budgets/                       # monthly AWS Budgets cost guardrails
+│   ├── iam-oidc/                      # GitHub OIDC plan/apply roles + permissions boundary
+│   ├── kms/                           # rotated platform CMK + key policy
+│   ├── security-baseline/             # CloudTrail, GuardDuty, Config, Security Hub, audit bucket
+│   └── vpc/                           # two-AZ zero-trust VPC with endpoints + Flow Logs
+├── live/
+│   ├── foundation/                    # persistent control plane
+│   └── dev/                           # 100% ephemeral lab stack
+├── docs/adr/                          # architecture decision records
+├── scripts/teardown-dev.sh            # teardown + empty-state assertion
+├── Makefile                           # fmt, validate, lint, plan/apply/destroy targets
+└── .github/workflows/                 # security-and-lint, manual AWS OIDC verify
 ```
 
 ## Verification
@@ -125,24 +216,24 @@ At this commit, the repository provisions **zero AWS resources**, so ongoing AWS
 The `security-and-lint` workflow runs on every pull request and push to `main`:
 
 ```text
-Gitleaks        → secret scanning
-terraform fmt   → formatting check across all directories
-TFLint          → Terraform linting
-Checkov         → IaC policy scan; soft-fail disabled so failures block the check
+Gitleaks        -> secret scanning
+terraform fmt   -> formatting check across all directories
+terraform init/validate -> every bootstrap/module/live root (backend=false)
+TFLint          -> Terraform linting
+Checkov         -> IaC policy scan; soft-fail disabled so failures block the check
 ```
 
-Local checks mirror the CI gate:
+Local mirrors:
 
 ```bash
 terraform fmt -check -recursive
 tflint --init && tflint --recursive
-checkov -d . --framework terraform --soft-fail=false
+checkov -d . --compact
+gitleaks detect --source . --verbose
 ```
 
-## Security
+## Security and License
 
-Please report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md). Never open a public issue for a suspected vulnerability or exposed credential. This project uses no static AWS credentials.
-
-## License
+Report suspected vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md). Never open a public issue for a suspected vulnerability or exposed credential. This project uses no static AWS credentials and contains no real account IDs, personal email addresses, or employer-confidential data.
 
 Licensed under the [Apache License 2.0](LICENSE).

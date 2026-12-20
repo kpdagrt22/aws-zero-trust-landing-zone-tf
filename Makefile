@@ -3,7 +3,7 @@ SHELL := bash
 
 TF ?= terraform
 BACKEND_CONFIG := ../../bootstrap.backend.hcl
-TF_DIRS := bootstrap modules/iam-oidc modules/budgets modules/kms modules/vpc live/foundation live/dev
+TF_DIRS := bootstrap modules/iam-oidc modules/budgets modules/kms modules/vpc modules/security-baseline live/foundation live/dev
 
 .PHONY: fmt validate lint plan-foundation apply-foundation plan-dev apply-dev destroy-dev
 
