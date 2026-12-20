@@ -5,3 +5,4 @@ vpc_cidr                    = "10.20.0.0/16"
 kms_deletion_window_in_days = 7
 enable_interface_endpoints  = true
 flow_log_retention_days     = 7
+enable_security_baseline    = true

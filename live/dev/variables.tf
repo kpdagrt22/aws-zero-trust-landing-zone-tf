@@ -44,3 +44,9 @@ variable "flow_log_retention_days" {
   type        = number
   default     = 7
 }
+
+variable "enable_security_baseline" {
+  description = "Enable CloudTrail, GuardDuty, AWS Config, Security Hub, and the shared audit bucket in the ephemeral dev stack."
+  type        = bool
+  default     = true
+}

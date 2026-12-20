@@ -15,3 +15,13 @@ module "vpc" {
   enable_interface_endpoints = var.enable_interface_endpoints
   flow_log_retention_days    = var.flow_log_retention_days
 }
+
+module "security_baseline" {
+  source = "../../modules/security-baseline"
+
+  count = var.enable_security_baseline ? 1 : 0
+
+  environment               = var.environment
+  kms_key_arn               = module.kms.key_arn
+  force_destroy_log_buckets = true
+}

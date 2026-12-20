@@ -57,3 +57,33 @@ output "kms_alias_arn" {
   description = "ARN of the platform KMS alias."
   value       = module.kms.alias_arn
 }
+
+output "audit_bucket_name" {
+  description = "Name of the hardened audit S3 bucket, or null when the security baseline is disabled."
+  value       = one(module.security_baseline[*].audit_bucket_name)
+}
+
+output "audit_bucket_arn" {
+  description = "ARN of the hardened audit S3 bucket, or null when the security baseline is disabled."
+  value       = one(module.security_baseline[*].audit_bucket_arn)
+}
+
+output "cloudtrail_arn" {
+  description = "ARN of the multi-region CloudTrail trail, or null when the security baseline is disabled."
+  value       = one(module.security_baseline[*].cloudtrail_arn)
+}
+
+output "guardduty_detector_id" {
+  description = "ID of the GuardDuty detector, or null when the security baseline is disabled."
+  value       = one(module.security_baseline[*].guardduty_detector_id)
+}
+
+output "config_recorder_name" {
+  description = "Name of the AWS Config configuration recorder, or null when the security baseline is disabled."
+  value       = one(module.security_baseline[*].config_recorder_name)
+}
+
+output "security_hub_arn" {
+  description = "ARN of the Security Hub account resource, or null when the security baseline is disabled."
+  value       = one(module.security_baseline[*].security_hub_arn)
+}
