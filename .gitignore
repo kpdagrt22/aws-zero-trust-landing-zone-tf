@@ -19,6 +19,7 @@ override.tf.json
 *_override.tf.json
 .terraformrc
 terraform.rc
+backend.hcl
 *.backend.hcl
 
 # Dependency lock file is intentionally committed: .terraform.lock.hcl
