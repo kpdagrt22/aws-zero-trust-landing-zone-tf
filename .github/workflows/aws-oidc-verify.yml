@@ -1,0 +1,49 @@
+name: AWS OIDC Verify
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oidc-verify:
+    name: oidc-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      AWS_PLAN_ROLE_ARN: ${{ vars.AWS_PLAN_ROLE_ARN }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require AWS_PLAN_ROLE_ARN
+        shell: bash
+        run: |
+          if [ -z "${AWS_PLAN_ROLE_ARN}" ]; then
+            echo "::error::Repository variable AWS_PLAN_ROLE_ARN is empty. Set it to the plan role ARN output from modules/iam-oidc before running this workflow."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ env.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-oidc-verify
+
+      - name: Verify caller identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          account_id="$(aws sts get-caller-identity --query Account --output text)"
+          echo "::add-mask::${account_id}"
+          aws sts get-caller-identity --output json
