@@ -11,6 +11,8 @@ This stack uses a partial S3 backend with fixed key `state/foundation/terraform.
 terraform -chdir=bootstrap output -raw backend_hcl > bootstrap.backend.hcl
 cp live/foundation/terraform.tfvars.example live/foundation/terraform.tfvars
 # Edit live/foundation/terraform.tfvars: set real alert_email_addresses and optional state_access_policy_arn.
+# For this repo (created after July 15, 2026), also set github_owner_id and github_repository_id
+# so the OIDC trust policies match GitHub's immutable subject claim format.
 ```
 
 `terraform.tfvars` is git-ignored. Replace the example alert address with a monitored mailbox and confirm the AWS Budgets subscription email before relying on alerts.
@@ -40,6 +42,8 @@ The Makefile and teardown uses the existing `bootstrap.backend.hcl`; never commi
 | `alert_email_addresses` | required | Budget notification recipients; no default. |
 | `monthly_limit_usd` | `50` | Monthly cost limit; notifications at 20/50/100% actual and 80/100% forecasted. |
 | `state_access_policy_arn` | `null` | Optional bootstrap `state_access_policy_arn` output attached to both OIDC roles. |
+| `github_owner_id` | `null` | Immutable GitHub owner ID for OIDC `sub` claims; set with `github_repository_id` for repositories created after July 15, 2026. |
+| `github_repository_id` | `null` | Immutable GitHub repository ID for OIDC `sub` claims; set with `github_owner_id`. |
 | `create_oidc_provider` | `true` | Set false only when reusing an existing GitHub OIDC provider. |
 | `existing_oidc_provider_arn` | `null` | Required when `create_oidc_provider = false`. |
 

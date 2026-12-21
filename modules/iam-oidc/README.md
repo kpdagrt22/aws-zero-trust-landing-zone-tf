@@ -8,6 +8,8 @@ Reusable module that creates a GitHub Actions OIDC provider (or reuses an existi
 | --- | --- | --- | --- |
 | `github_org` | `string` | `"kpdagrt22"` | GitHub organization or user owning the repository. |
 | `github_repo` | `string` | `"aws-zero-trust-landing-zone-tf"` | GitHub repository allowed to assume the roles. |
+| `github_owner_id` | `string` | `null` | Immutable GitHub owner ID for OIDC `sub` claims on repositories created after July 15, 2026. Set together with `github_repository_id`. |
+| `github_repository_id` | `string` | `null` | Immutable GitHub repository ID for OIDC `sub` claims on repositories created after July 15, 2026. Set together with `github_owner_id`. |
 | `allowed_apply_branch` | `string` | `"main"` | Branch whose runs may assume the apply role (exact `StringEquals` match). |
 | `create_oidc_provider` | `bool` | `true` | Create the GitHub Actions OIDC provider. |
 | `existing_oidc_provider_arn` | `string` | `null` | Existing provider ARN; required when `create_oidc_provider = false`. |
@@ -39,6 +41,8 @@ Reusable module that creates a GitHub Actions OIDC provider (or reuses an existi
 | `apply` | `token.actions.githubusercontent.com:sub` | `StringEquals` | `repo:<org>/<repo>:ref:refs/heads/<allowed_apply_branch>` | Allows apply only from the exact branch, never a wildcard. |
 
 `thumbprint_list` is intentionally omitted: in `hashicorp/aws` `6.75.0` it is optional and computed, and AWS natively trusts GitHub Actions' root CA.
+
+For repositories created after July 15, 2026, GitHub's default `sub` claim includes immutable IDs (`repo:<owner>@<owner-id>/<repo>@<repo-id>:...`). Set both `github_owner_id` and `github_repository_id` for those repositories so the plan subject becomes `repo:<owner>@<owner-id>/<repo>@<repo-id>:*` and the apply subject becomes `repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/<allowed_apply_branch>`. Leave both null for legacy name-based subjects.
 
 ## Permissions Boundary
 

@@ -3,10 +3,14 @@ data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 
 locals {
-  account_id         = data.aws_caller_identity.current.account_id
-  partition          = data.aws_partition.current.partition
-  region             = data.aws_region.current.region
-  repo_subject       = "repo:${var.github_org}/${var.github_repo}"
+  account_id = data.aws_caller_identity.current.account_id
+  partition  = data.aws_partition.current.partition
+  region     = data.aws_region.current.region
+  repo_subject = (
+    var.github_owner_id != null && var.github_repository_id != null
+    ? "repo:${var.github_org}@${var.github_owner_id}/${var.github_repo}@${var.github_repository_id}"
+    : "repo:${var.github_org}/${var.github_repo}"
+  )
   plan_subject       = "${local.repo_subject}:*"
   apply_subject      = "${local.repo_subject}:ref:refs/heads/${var.allowed_apply_branch}"
   oidc_provider_arn  = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : var.existing_oidc_provider_arn
