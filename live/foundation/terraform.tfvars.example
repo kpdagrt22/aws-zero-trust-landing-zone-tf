@@ -3,6 +3,10 @@ monthly_limit_usd     = 50
 alert_email_addresses = ["alerts@example.com"]
 create_oidc_provider  = true
 
+# Immutable GitHub OIDC subject IDs (required for repositories created after July 15, 2026).
+# github_owner_id      = "<github-owner-id>"
+# github_repository_id = "<github-repository-id>"
+
 # Set when create_oidc_provider = false and an existing GitHub OIDC provider is reused.
 # existing_oidc_provider_arn = "<existing OIDC provider ARN>"
 

@@ -26,6 +26,18 @@ variable "state_access_policy_arn" {
   default     = null
 }
 
+variable "github_owner_id" {
+  description = "Immutable GitHub owner ID for OIDC sub claims (repositories created after July 15, 2026). Set together with github_repository_id."
+  type        = string
+  default     = null
+}
+
+variable "github_repository_id" {
+  description = "Immutable GitHub repository ID for OIDC sub claims (repositories created after July 15, 2026). Set together with github_owner_id."
+  type        = string
+  default     = null
+}
+
 variable "create_oidc_provider" {
   description = "Create the GitHub Actions OIDC provider. Set to false to reuse existing_oidc_provider_arn."
   type        = bool

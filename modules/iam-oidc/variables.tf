@@ -20,6 +20,30 @@ variable "github_repo" {
   }
 }
 
+variable "github_owner_id" {
+  description = "Immutable GitHub owner ID used in OIDC sub claims for repositories created after July 15, 2026. Set together with github_repository_id; leave both null for legacy name-based subjects."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.github_owner_id == null || can(regex("^[0-9]+$", var.github_owner_id))
+    error_message = "github_owner_id must be null or a numeric GitHub owner ID."
+  }
+}
+
+variable "github_repository_id" {
+  description = "Immutable GitHub repository ID used in OIDC sub claims for repositories created after July 15, 2026. Set together with github_owner_id; leave both null for legacy name-based subjects."
+  type        = string
+  default     = null
+
+  validation {
+    condition = (var.github_owner_id == null) == (var.github_repository_id == null) && (
+      var.github_repository_id == null || can(regex("^[0-9]+$", var.github_repository_id))
+    )
+    error_message = "github_owner_id and github_repository_id must both be null or both be set to numeric GitHub IDs."
+  }
+}
+
 variable "allowed_apply_branch" {
   description = "Git branch whose GitHub Actions runs may assume the apply role. Compared with StringEquals, never wildcards."
   type        = string
