@@ -80,7 +80,7 @@ flowchart TB
 
 | Module / stack | Lifecycle | Responsibility | Primary zero-trust control |
 | --- | --- | --- | --- |
-| `bootstrap/` | One-time, local state | S3 state bucket (versioning, SSE-S3, public-access block, TLS-only policy, lifecycle), DynamoDB lock table (PITR, SSE), scoped state IAM policy | Hardened, low-cost remote state with deterministic access |
+| `bootstrap/` | One-time, local state | S3 state bucket (versioning, SSE-S3, public-access block, TLS-only policy, lifecycle), DynamoDB lock table (PITR, SSE), two scoped state IAM policies: read-write for apply, read and lock for plan | Hardened, low-cost remote state with deterministic access |
 | `modules/iam-oidc/` | Persistent via `live/foundation` | Conditional GitHub OIDC provider, plan role (`StringLike` repo subject), apply role (`StringEquals` exact branch + audience), shared permissions boundary, optional state policy attachment | No static credentials; least-privilege CI identity |
 | `modules/budgets/` | Persistent via `live/foundation` | Monthly `COST` budget at $50 default; ACTUAL 20/50/100% and FORECASTED 80/100% email notifications | Spend visibility and early-warning cost control |
 | `modules/kms/` | Ephemeral via `live/dev` | Platform CMK with 365-day rotation, lab-friendly 7-day deletion window, alias, root/CloudWatch Logs/CloudTrail/Config key policy | Encryption with explicit service principals and confused-deputy conditions |
@@ -92,7 +92,7 @@ flowchart TB
 | Control | Implementation | Verification / evidence |
 | --- | --- | --- |
 | Zero static AWS credentials | GitHub Actions OIDC provider; plan/apply roles use short-lived STS sessions; no IAM users or access keys | `modules/iam-oidc`, manual `aws-oidc-verify.yml` workflow, CI secret scanning |
-| Split CI privileges | Plan role is read-only plus state access; apply role is trusted only for `repo:<org>/<repo>:ref:refs/heads/main` with `StringEquals` on `aud` and `sub` | OIDC trust policies, `modules/iam-oidc/README.md`, ADR-001 |
+| Split CI privileges | Plan role may read AWS and the state and take the state lock, but not write the state; apply role is trusted only for `repo:<org>/<repo>:ref:refs/heads/main` with `StringEquals` on `aud` and `sub` | OIDC trust policies, `terraform test` in `bootstrap` and `modules/iam-oidc`, ADR-001 |
 | Permissions boundary | Explicit allowlists for scoped landing-zone services; explicit denies for account/billing/org takeover, static IAM users/keys, and disabling/deleting CloudTrail, GuardDuty, Security Hub, or KMS keys; global actions use `aws:PrincipalAccount`, regional use `aws:RequestedRegion` | `modules/iam-oidc/main.tf`, Checkov IAM checks |
 | KMS key protection | 365-day automatic rotation, least-privilege key policy with SourceAccount and encryption-context conditions; CloudTrail `DescribeKey` split from log encryption for multi-region safety | `modules/kms/main.tf`, Checkov `CKV_AWS_7`, `CKV_AWS_33`, `CKV_AWS_227` |
 | Private networking only | No NAT Gateway; private subnets have no internet route; S3 Gateway endpoint + STS/ECR Interface endpoints; no SSH rules; no `0.0.0.0/0` ingress; default SG locked | `modules/vpc/main.tf`, ADR-002 |
@@ -152,7 +152,9 @@ terraform -chdir=bootstrap output -raw backend_hcl > bootstrap.backend.hcl
 ```bash
 cp live/foundation/terraform.tfvars.example live/foundation/terraform.tfvars
 # Edit live/foundation/terraform.tfvars: replace the placeholder alert address,
-# and optionally set state_access_policy_arn from `terraform -chdir=bootstrap output -raw state_access_policy_arn`.
+# and optionally give the CI roles access to the state, with the values from
+#   terraform -chdir=bootstrap output -raw state_access_policy_arn   (apply role: read and write)
+#   terraform -chdir=bootstrap output -raw state_plan_policy_arn     (plan role: read and lock)
 make plan-foundation
 make apply-foundation
 ```

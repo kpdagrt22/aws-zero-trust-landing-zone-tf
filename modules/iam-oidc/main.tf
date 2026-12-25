@@ -434,10 +434,10 @@ resource "aws_iam_role_policy_attachment" "plan_read_only" {
 }
 
 resource "aws_iam_role_policy_attachment" "plan_state_access" {
-  count = var.state_access_policy_arn != null ? 1 : 0
+  count = var.state_plan_policy_arn != null ? 1 : 0
 
   role       = aws_iam_role.plan.name
-  policy_arn = var.state_access_policy_arn
+  policy_arn = var.state_plan_policy_arn
 }
 
 resource "aws_iam_role_policy_attachment" "apply_state_access" {

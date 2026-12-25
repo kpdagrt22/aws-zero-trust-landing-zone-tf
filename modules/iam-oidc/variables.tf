@@ -76,13 +76,29 @@ variable "existing_oidc_provider_arn" {
 }
 
 variable "state_access_policy_arn" {
-  description = "Optional ARN of the bootstrap remote-state access policy to attach to both roles."
+  description = "Optional ARN of the bootstrap policy that may read and write the remote state. Attached to the apply role only."
   type        = string
   default     = null
 
   validation {
     condition     = var.state_access_policy_arn == null || can(regex("^arn:aws[a-zA-Z-]*:iam::[0-9]{12}:policy/.+$", var.state_access_policy_arn))
     error_message = "state_access_policy_arn must be null or a valid IAM customer-managed policy ARN."
+  }
+}
+
+variable "state_plan_policy_arn" {
+  description = "Optional ARN of the bootstrap policy that may read the remote state and take the lock. Attached to the plan role."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.state_plan_policy_arn == null || can(regex("^arn:aws[a-zA-Z-]*:iam::[0-9]{12}:policy/.+$", var.state_plan_policy_arn))
+    error_message = "state_plan_policy_arn must be null or a valid IAM customer-managed policy ARN."
+  }
+
+  validation {
+    condition     = var.state_plan_policy_arn == null || var.state_plan_policy_arn != var.state_access_policy_arn
+    error_message = "state_plan_policy_arn must not be the policy of the apply role, which may write the state."
   }
 }
 

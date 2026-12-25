@@ -4,8 +4,10 @@ This stack creates the minimum AWS resources needed to store Terraform remote st
 
 - An S3 bucket with a unique name (`<state_bucket_prefix>-<account-id>-<region>`), versioning, SSE-S3 (`AES256`), all four public-access blocks, `BucketOwnerEnforced` ownership, `force_destroy = false`, lifecycle cleanup, and a TLS-only bucket policy.
 - A DynamoDB table (`LockID` partition key, `PAY_PER_REQUEST`, server-side encryption, point-in-time recovery) for state locking.
-- A least-privilege customer-managed IAM policy granting only the S3 and DynamoDB actions required by the Terraform S3 backend.
-- Optional attachment of that policy to existing IAM **roles** via `allowed_role_names`. IAM users are intentionally unsupported.
+- Two customer-managed IAM policies with only the S3 and DynamoDB actions that the Terraform S3 backend needs:
+  - `<state_bucket_prefix>-state-access` may read and write the state. For the apply role.
+  - `<state_bucket_prefix>-state-plan` may read the state and take the lock. It cannot change the state or its checksum in the lock table. For the plan role.
+- Optional attachment of the read-write policy to existing IAM **roles** via `allowed_role_names`. IAM users are intentionally unsupported.
 
 This stack does not create GitHub OIDC roles or application infrastructure; those belong to later landing-zone phases.
 
@@ -23,7 +25,7 @@ This stack does not create GitHub OIDC roles or application infrastructure; thos
 | `aws_region` | `ap-south-1` | Region for the state bucket, lock table, and IAM policy. |
 | `state_bucket_prefix` | `aws-zero-trust-tfstate` | Lowercase S3-safe prefix; account ID and Region are appended. |
 | `lock_table_name` | `aws-zero-trust-tf-locks` | DynamoDB table name for state locking. |
-| `allowed_role_names` | `[]` | Optional list of **existing** IAM role names to attach the state-access policy to. Leave empty if those roles do not exist yet. |
+| `allowed_role_names` | `[]` | Optional list of **existing** IAM role names to attach the read-write policy to. Leave empty if those roles do not exist yet. |
 
 All resources receive these provider `default_tags`:
 
@@ -87,12 +89,12 @@ Then initialize with the rendered `backend.hcl` (which supplies `bucket`, `regio
 terraform -chdir=live init -backend-config=../bootstrap/backend.hcl
 ```
 
-Attach the exported state-access policy (`state_access_policy_arn`) to the OIDC/CI roles that run Terraform plans and applies, or pass existing role names through `allowed_role_names`.
+Attach `state_access_policy_arn` to the role that runs `terraform apply` and `state_plan_policy_arn` to the role that runs `terraform plan`. For roles that already exist and apply, you can use `allowed_role_names` instead.
 
 ## Locking Trade-off: DynamoDB vs. Native S3 Lockfiles
 
 - **This PR:** creates a DynamoDB lock table and renders `dynamodb_table` in `backend.hcl`, which works across Terraform versions and gives explicit lock state visibility.
-- **Terraform 1.10+ native locking:** the S3 backend supports `use_lockfile = true`, using S3 conditional writes for lock files and removing the DynamoDB dependency. The state-access policy already grants the required object permissions under `state/`, so new stacks can adopt `use_lockfile = true` instead of `dynamodb_table`.
+- **Terraform 1.10+ native locking:** the S3 backend supports `use_lockfile = true`, using S3 conditional writes for lock files and removing the DynamoDB dependency. Both policies already allow the lock files (`state/*.tflock`), so new stacks can adopt `use_lockfile = true` instead of `dynamodb_table`.
 - **Migration path:** after all consumers run Terraform >= 1.10 and are moved to `use_lockfile = true`, remove `dynamodb_table` from backend configurations and retire the lock table in a reviewed follow-up change. DynamoDB costs for on-demand locking are negligible but not zero; the table is retained here for compatibility and explicit locking.
 
 ## Security and Cost Notes

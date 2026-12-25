@@ -32,7 +32,7 @@ variable "lock_table_name" {
 }
 
 variable "allowed_role_names" {
-  description = "Optional IAM role names to which the least-privilege Terraform state access policy is attached. IAM users are intentionally unsupported."
+  description = "Optional IAM role names that may read and write the Terraform state. IAM users are intentionally unsupported."
   type        = list(string)
   default     = []
 

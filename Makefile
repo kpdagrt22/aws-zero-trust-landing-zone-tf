@@ -5,7 +5,7 @@ TF ?= terraform
 BACKEND_CONFIG := ../../bootstrap.backend.hcl
 TF_DIRS := bootstrap modules/iam-oidc modules/budgets modules/kms modules/vpc modules/security-baseline live/foundation live/dev
 
-.PHONY: fmt validate lint plan-foundation apply-foundation plan-dev apply-dev destroy-dev
+.PHONY: fmt validate test lint plan-foundation apply-foundation plan-dev apply-dev destroy-dev
 
 fmt:
 	$(TF) fmt -recursive
@@ -16,6 +16,14 @@ validate:
 		echo "==> Validating $$dir"; \
 		$(TF) -chdir="$$dir" init -backend=false -input=false -no-color >/dev/null; \
 		$(TF) -chdir="$$dir" validate -no-color; \
+	done
+
+# Offline: the tests use fake credentials and never call AWS.
+test:
+	@for dir in bootstrap modules/iam-oidc; do \
+		echo "==> Testing $$dir"; \
+		$(TF) -chdir="$$dir" init -backend=false -input=false -no-color >/dev/null; \
+		$(TF) -chdir="$$dir" test -no-color; \
 	done
 
 lint:
