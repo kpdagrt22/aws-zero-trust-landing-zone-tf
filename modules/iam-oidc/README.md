@@ -52,6 +52,8 @@ For repositories created after July 15, 2026, GitHub's default `sub` claim inclu
 - Explicit `Allow` lists only (no `Action: "*"`) for scoped S3 (`aws-zero-trust-*`), DynamoDB (`aws-zero-trust-*`), KMS, EC2/VPC, CloudTrail (`aws-zero-trust-*`), CloudWatch Logs (`/aws/aws-zero-trust/*`), GuardDuty, Security Hub, SNS (`aws-zero-trust-*`), AWS Budgets, AWS Config, IAM read-only, and `sts:GetCallerIdentity`.
 - Account-level regional actions are gated with `aws:RequestedRegion`; global/account-level actions (Budgets, IAM read-only, STS) are gated with `aws:PrincipalAccount` because global services route to `us-east-1`.
 - Explicit `Deny` guardrails block account/billing/organization takeover, static IAM user/access-key creation, and disabling/deleting CloudTrail, GuardDuty, Security Hub, or KMS keys.
+- CI also cannot change what is recorded or delete the records: trail settings, the AWS Config recorder and delivery channel, KMS key policies, log groups and their retention, and the audit bucket (`aws-zero-trust-audit-*`) with its objects.
+- CI cannot plan or apply `live/dev`. The boundary leaves out actions that stack needs, such as `ec2:DescribeAvailabilityZones` and `iam:CreateRole`. An admin applies it from a workstation.
 - The policy uses `minified_json` to remain within the IAM managed policy size quota.
 
 The plan role attaches AWS-managed `ReadOnlyAccess`, narrowed by the boundary. The apply role has no general permissions policy by default; attach workload/infrastructure policies from `live/` stacks as they are added.

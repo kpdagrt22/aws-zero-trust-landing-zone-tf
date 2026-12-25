@@ -93,7 +93,7 @@ flowchart TB
 | --- | --- | --- |
 | Zero static AWS credentials | GitHub Actions OIDC provider; plan/apply roles use short-lived STS sessions; no IAM users or access keys | `modules/iam-oidc`, manual `aws-oidc-verify.yml` workflow, CI secret scanning |
 | Split CI privileges | Plan role may read AWS and the state and take the state lock, but not write the state; apply role is trusted only for `repo:<org>/<repo>:ref:refs/heads/main` with `StringEquals` on `aud` and `sub` | OIDC trust policies, `terraform test` in `bootstrap` and `modules/iam-oidc`, ADR-001 |
-| Permissions boundary | Explicit allowlists for scoped landing-zone services; explicit denies for account/billing/org takeover, static IAM users/keys, and disabling/deleting CloudTrail, GuardDuty, Security Hub, or KMS keys; global actions use `aws:PrincipalAccount`, regional use `aws:RequestedRegion` | `modules/iam-oidc/main.tf`, Checkov IAM checks |
+| Permissions boundary | Explicit allowlists for scoped landing-zone services; explicit denies for account/billing/org takeover, static IAM users/keys, and disabling/deleting CloudTrail, GuardDuty, Security Hub, or KMS keys; also denies changes to trail settings, the Config recorder, KMS key policies, log groups, and the audit bucket; global actions use `aws:PrincipalAccount`, regional use `aws:RequestedRegion` | `modules/iam-oidc/main.tf`, `terraform test` in `modules/iam-oidc`, Checkov IAM checks |
 | KMS key protection | 365-day automatic rotation, least-privilege key policy with SourceAccount and encryption-context conditions; CloudTrail `DescribeKey` split from log encryption for multi-region safety | `modules/kms/main.tf`, Checkov `CKV_AWS_7`, `CKV_AWS_33`, `CKV_AWS_227` |
 | Private networking only | No NAT Gateway; private subnets have no internet route; S3 Gateway endpoint + STS/ECR Interface endpoints; no SSH rules; no `0.0.0.0/0` ingress; default SG locked | `modules/vpc/main.tf`, ADR-002 |
 | Data protection at rest and in transit | KMS CMK SSE-KMS on audit bucket with bucket key; SSE-KMS CloudWatch log groups; TLS-only audit bucket policy; encrypted VPC Flow Logs | `modules/kms`, `modules/security-baseline`, `modules/vpc` |
@@ -176,7 +176,7 @@ make plan-dev
 make apply-dev
 ```
 
-`live/dev/terraform.tfvars` is git-ignored. The dev stack uses `force_destroy_log_buckets = true` so the audit bucket can be removed during teardown. It uses the same short-lived admin session for apply; CI still never runs `terraform apply`.
+`live/dev/terraform.tfvars` is git-ignored. The dev stack uses `force_destroy_log_buckets = true` so the audit bucket can be removed during teardown. An admin plans and applies it with a short-lived session from a workstation. CI cannot do either, on purpose: the permissions boundary leaves out actions this stack needs.
 
 ### 4. One-command teardown (mandatory after each lab session)
 
