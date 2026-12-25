@@ -159,7 +159,6 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
       "kms:GetKeyPolicy",
       "kms:GetKeyRotationStatus",
       "kms:ListResourceTags",
-      "kms:PutKeyPolicy",
       "kms:TagResource",
       "kms:UntagResource",
       "kms:UpdateAlias",
@@ -178,11 +177,9 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
 
     actions = [
       "cloudtrail:DescribeTrails",
-      "config:Delete*",
       "config:Describe*",
       "config:Get*",
       "config:List*",
-      "config:Put*",
       "ec2:DescribeSecurityGroups",
       "ec2:DescribeSubnets",
       "ec2:DescribeTags",
@@ -262,9 +259,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
       "cloudtrail:GetTrail",
       "cloudtrail:GetTrailStatus",
       "cloudtrail:ListTags",
-      "cloudtrail:PutEventSelectors",
       "cloudtrail:StartLogging",
-      "cloudtrail:UpdateTrail",
     ]
 
     resources = ["arn:${local.partition}:cloudtrail:${local.region}:${local.account_id}:trail/aws-zero-trust-*"]
@@ -276,10 +271,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
 
     actions = [
       "logs:CreateLogGroup",
-      "logs:DeleteLogGroup",
-      "logs:DeleteRetentionPolicy",
       "logs:ListTagsForResource",
-      "logs:PutRetentionPolicy",
       "logs:TagResource",
     ]
 
@@ -374,14 +366,20 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
     resources = ["*"]
   }
 
-  # Explicitly deny disabling or deleting audit, detection, and encryption controls.
+  # Explicitly deny disabling, weakening, or deleting audit, detection, and encryption controls.
+  # An admin makes these changes from a workstation.
   statement {
     effect = "Deny"
 
     actions = [
       "cloudtrail:DeleteEventDataStore",
       "cloudtrail:DeleteTrail",
+      "cloudtrail:PutEventSelectors",
       "cloudtrail:StopLogging",
+      "cloudtrail:UpdateTrail",
+      "config:Delete*",
+      "config:Put*",
+      "config:Stop*",
       "guardduty:DeleteDetector",
       "guardduty:DisassociateFromAdministratorAccount",
       "guardduty:DisassociateFromMasterAccount",
@@ -389,7 +387,10 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
       "guardduty:UpdateDetector",
       "kms:DeleteImportedKeyMaterial",
       "kms:DisableKey",
+      "kms:PutKeyPolicy",
       "kms:ScheduleKeyDeletion",
+      "logs:Delete*",
+      "logs:PutRetentionPolicy",
       "securityhub:BatchDisableStandards",
       "securityhub:DeleteFindingAggregator",
       "securityhub:DeleteInsights",
@@ -400,6 +401,13 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
     ]
 
     resources = ["*"]
+  }
+
+  # CloudTrail and Config deliver their logs to this bucket. The pattern matches the bucket and its objects.
+  statement {
+    effect    = "Deny"
+    actions   = ["s3:Delete*", "s3:Put*"]
+    resources = ["arn:${local.partition}:s3:::aws-zero-trust-audit-*"]
   }
 }
 

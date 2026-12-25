@@ -26,6 +26,8 @@ make destroy-dev
 # or: bash scripts/teardown-dev.sh
 ```
 
+Run these from a workstation with a short-lived admin session. The CI roles cannot plan or apply this stack, because their permissions boundary leaves out actions it needs, such as `ec2:DescribeAvailabilityZones` and `iam:CreateRole`.
+
 Makefile equivalents: `make plan-dev`, `make apply-dev`, `make destroy-dev`. The teardown script:
 
 1. Verifies `bootstrap.backend.hcl` exists at the repo root.
