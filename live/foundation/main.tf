@@ -6,6 +6,7 @@ module "iam_oidc" {
   create_oidc_provider       = var.create_oidc_provider
   existing_oidc_provider_arn = var.existing_oidc_provider_arn
   state_access_policy_arn    = var.state_access_policy_arn
+  state_plan_policy_arn      = var.state_plan_policy_arn
 }
 
 module "budgets" {

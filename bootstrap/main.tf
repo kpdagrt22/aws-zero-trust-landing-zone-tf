@@ -4,6 +4,7 @@ locals {
   state_prefix             = "state/"
   state_bucket_name        = "${var.state_bucket_prefix}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
   state_access_policy_name = "${var.state_bucket_prefix}-state-access"
+  state_plan_policy_name   = "${var.state_bucket_prefix}-state-plan"
 }
 
 resource "aws_s3_bucket" "state" {
@@ -158,6 +159,59 @@ resource "aws_iam_policy" "state_access" {
   name        = local.state_access_policy_name
   description = "Least-privilege access to the Terraform remote state bucket and DynamoDB lock table."
   policy      = data.aws_iam_policy_document.state_access.json
+}
+
+# For `terraform plan`: read the state and take the lock, but never write the state.
+data "aws_iam_policy_document" "state_plan" {
+  statement {
+    sid       = "ListStateBucket"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.state.arn]
+  }
+
+  statement {
+    sid       = "ReadStateObjects"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.state.arn}/${local.state_prefix}*"]
+  }
+
+  # Only used by stacks that set use_lockfile = true.
+  statement {
+    sid       = "ManageLockFiles"
+    effect    = "Allow"
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.state.arn}/${local.state_prefix}*.tflock"]
+  }
+
+  statement {
+    sid       = "ReadStateLocks"
+    effect    = "Allow"
+    actions   = ["dynamodb:GetItem"]
+    resources = [aws_dynamodb_table.lock.arn]
+  }
+
+  # The table also holds a checksum of each state, with "-md5" at the end of the
+  # key. Terraform refuses to work with a state whose checksum is wrong.
+  statement {
+    sid       = "ManageStateLocksButNotChecksums"
+    effect    = "Allow"
+    actions   = ["dynamodb:PutItem", "dynamodb:DeleteItem"]
+    resources = [aws_dynamodb_table.lock.arn]
+
+    condition {
+      test     = "ForAllValues:StringNotLike"
+      variable = "dynamodb:LeadingKeys"
+      values   = ["*-md5"]
+    }
+  }
+}
+
+resource "aws_iam_policy" "state_plan" {
+  name        = local.state_plan_policy_name
+  description = "Read the Terraform remote state and take the lock, without write access to the state."
+  policy      = data.aws_iam_policy_document.state_plan.json
 }
 
 resource "aws_iam_role_policy_attachment" "state_access" {

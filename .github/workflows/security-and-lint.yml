@@ -72,6 +72,17 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Offline: the tests use fake credentials and never call AWS.
+      - name: Terraform test
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in bootstrap modules/iam-oidc; do
+            echo "::group::Terraform test (${dir})"
+            terraform -chdir="${dir}" test -no-color
+            echo "::endgroup::"
+          done
+
       - name: Setup TFLint
         uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
         with:

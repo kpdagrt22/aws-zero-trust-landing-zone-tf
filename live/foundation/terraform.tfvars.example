@@ -10,5 +10,7 @@ create_oidc_provider  = true
 # Set when create_oidc_provider = false and an existing GitHub OIDC provider is reused.
 # existing_oidc_provider_arn = "<existing OIDC provider ARN>"
 
-# Optional: attach the bootstrap remote-state access policy to the OIDC roles.
+# Optional: give the OIDC roles access to the remote state. The apply role may
+# write it, the plan role may only read it and take the lock.
 # state_access_policy_arn = "<bootstrap state_access_policy_arn output>"
+# state_plan_policy_arn   = "<bootstrap state_plan_policy_arn output>"

@@ -13,7 +13,8 @@ Reusable module that creates a GitHub Actions OIDC provider (or reuses an existi
 | `allowed_apply_branch` | `string` | `"main"` | Branch whose runs may assume the apply role (exact `StringEquals` match). |
 | `create_oidc_provider` | `bool` | `true` | Create the GitHub Actions OIDC provider. |
 | `existing_oidc_provider_arn` | `string` | `null` | Existing provider ARN; required when `create_oidc_provider = false`. |
-| `state_access_policy_arn` | `string` | `null` | Optional bootstrap state-access policy ARN attached to both roles. |
+| `state_access_policy_arn` | `string` | `null` | Optional bootstrap policy that may read and write the state. Attached to the apply role only. |
+| `state_plan_policy_arn` | `string` | `null` | Optional bootstrap policy that may read the state and take the lock. Attached to the plan role. |
 | `max_session_duration` | `number` | `3600` | Maximum session duration in seconds (`3600`–`43200`). |
 | `permissions_boundary_name` | `string` | `"github-actions-tf-permissions-boundary"` | Name of the shared permissions boundary policy. |
 | `plan_role_name` | `string` | `"github-actions-tf-plan"` | Name of the read-only plan role. |
@@ -66,6 +67,7 @@ module "iam_oidc" {
   allowed_apply_branch       = "main"
   create_oidc_provider       = true
   state_access_policy_arn    = "<bootstrap state_access_policy_arn output>"
+  state_plan_policy_arn      = "<bootstrap state_plan_policy_arn output>"
   max_session_duration       = 3600
   permissions_boundary_name  = "github-actions-tf-permissions-boundary"
   plan_role_name             = "github-actions-tf-plan"

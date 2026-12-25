@@ -21,7 +21,13 @@ variable "monthly_limit_usd" {
 }
 
 variable "state_access_policy_arn" {
-  description = "Optional ARN of the bootstrap remote-state access policy to attach to the OIDC roles."
+  description = "Optional ARN of the bootstrap policy that may read and write the remote state, for the apply role."
+  type        = string
+  default     = null
+}
+
+variable "state_plan_policy_arn" {
+  description = "Optional ARN of the bootstrap policy that may read the remote state and take the lock, for the plan role."
   type        = string
   default     = null
 }
