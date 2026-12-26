@@ -35,7 +35,7 @@ All notifications use comparison operator `GREATER_THAN` and threshold type `PER
 ## Notes
 
 - `alert_email_addresses` has no default and must be supplied by the caller. Replace the placeholder address in `terraform.tfvars` with a monitored mailbox.
-- AWS sends a confirmation email to each subscriber address; notifications are not delivered until the subscription is confirmed.
+- AWS [sends a link](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-email-recipients.html) to each new address. Open it within 12 hours, signed in to the AWS account, or no notifications arrive.
 - AWS Budgets has no direct charge; standard email notifications are free.
 - Usage:
 

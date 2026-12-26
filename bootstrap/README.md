@@ -61,11 +61,11 @@ terraform -chdir=bootstrap plan -out=bootstrap.tfplan \
 After apply, export the rendered backend settings:
 
 ```bash
-terraform -chdir=bootstrap output -raw backend_hcl > bootstrap/backend.hcl
+terraform -chdir=bootstrap output -raw backend_hcl > bootstrap.backend.hcl
 terraform -chdir=bootstrap output
 ```
 
-`bootstrap/backend.hcl` is git-ignored and contains account-specific resource names. Do not commit it.
+`bootstrap.backend.hcl` is git-ignored and contains account-specific resource names. Do not commit it.
 
 ### Bootstrap Stack State
 
@@ -83,17 +83,17 @@ terraform {
 }
 ```
 
-Then initialize with the rendered `backend.hcl` (which supplies `bucket`, `region`, `dynamodb_table`, and `encrypt = true`):
+Then initialize with the rendered `bootstrap.backend.hcl` (which supplies `bucket`, `region`, `dynamodb_table`, and `encrypt = true`):
 
 ```bash
-terraform -chdir=live init -backend-config=../bootstrap/backend.hcl
+terraform -chdir=live init -backend-config=../bootstrap.backend.hcl
 ```
 
 Attach `state_access_policy_arn` to the role that runs `terraform apply` and `state_plan_policy_arn` to the role that runs `terraform plan`. For roles that already exist and apply, you can use `allowed_role_names` instead.
 
 ## Locking Trade-off: DynamoDB vs. Native S3 Lockfiles
 
-- **This PR:** creates a DynamoDB lock table and renders `dynamodb_table` in `backend.hcl`, which works across Terraform versions and gives explicit lock state visibility.
+- **Today:** this stack creates a DynamoDB lock table and renders `dynamodb_table` in `bootstrap.backend.hcl`, which works across Terraform versions and gives explicit lock state visibility.
 - **Terraform 1.10+ native locking:** the S3 backend supports `use_lockfile = true`, using S3 conditional writes for lock files and removing the DynamoDB dependency. Both policies already allow the lock files (`state/*.tflock`), so new stacks can adopt `use_lockfile = true` instead of `dynamodb_table`.
 - **Migration path:** after all consumers run Terraform >= 1.10 and are moved to `use_lockfile = true`, remove `dynamodb_table` from backend configurations and retire the lock table in a reviewed follow-up change. DynamoDB costs for on-demand locking are negligible but not zero; the table is retained here for compatibility and explicit locking.
 
@@ -102,7 +102,7 @@ Attach `state_access_policy_arn` to the role that runs `terraform apply` and `st
 - **No KMS CMK in bootstrap:** S3 uses SSE-S3 (`AES256`) and DynamoDB uses AWS-owned encryption to avoid recurring customer-managed KMS key charges (about $1/month per CMK plus request costs). This keeps the baseline near zero cost.
 - **Upgrade path to KMS CMK:** when `kms-baseline` lands, create a CMK with rotation and a least-privilege key policy, switch the bucket encryption to `aws:kms`, set `kms_key_arn` on the DynamoDB table, add the required `kms:Decrypt` / `kms:GenerateDataKey` permissions to the state-access policy, and remove the related Checkov skips.
 - **Cost guardrails:** `force_destroy = false`; noncurrent state versions expire after 90 days; incomplete multipart uploads abort after 7 days; DynamoDB is on-demand with PITR enabled; no NAT gateways, no cross-region replication, no access-logging bucket, and no event-notification pipeline are created by this stack.
-- **Teardown:** `terraform -chdir=bootstrap destroy` only after no downstream stack uses the bucket or lock table. Because the bucket is versioned and `force_destroy = false`, delete all object versions and delete markers first. Retain the rendered `backend.hcl` only if you intentionally re-import resources.
+- **Teardown:** `terraform -chdir=bootstrap destroy` only after no downstream stack uses the bucket or lock table. Because the bucket is versioned and `force_destroy = false`, delete all object versions and delete markers first. Retain the rendered `bootstrap.backend.hcl` only if you intentionally re-import resources.
 
 ### Checkov Skips
 
