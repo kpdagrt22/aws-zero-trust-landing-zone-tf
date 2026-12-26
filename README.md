@@ -14,6 +14,7 @@
 | Keep evidence that nobody can delete | [`audit-archive`](modules/audit-archive/README.md): a locked bucket, one role that can only add records, and one that can only read them |
 | Hear about a growing bill | [`budgets`](modules/budgets/README.md): emails at fixed parts of a monthly limit |
 | Record and check what happens in the account | [`security-baseline`](modules/security-baseline/README.md): CloudTrail, GuardDuty, AWS Config and Security Hub |
+| Hear about dangerous changes | [`account-alerts`](modules/account-alerts/README.md): an email when somebody uses the root user, stops CloudTrail, or changes access, keys or buckets, and what to do then |
 | Run workloads without a way to the internet | [`vpc`](modules/vpc/README.md): private subnets that reach S3, STS and ECR directly, and a log of all connections |
 
 > **Status: a tested lab project.** No part of it has run in a customer's AWS account, and CI never creates anything in AWS. Nobody outside has reviewed it. Read the [limits](#limits), and try it in a test account first.
@@ -100,6 +101,7 @@ You run all of this from your own computer. No workflow in this repository chang
 | `terraform test` for [`iam-oidc`](modules/iam-oidc/tests) and [`live/foundation`](live/foundation/tests) | Only your repository can use the roles, and the one that makes changes only from `main`. The limit refuses 24 ways to stop or delete the records. |
 | [Unit tests](tools/github-roles/tests) of `github-roles` | It knows 21 ways to write a trust policy, and says who gets in |
 | `terraform test` for [`audit-archive`](modules/audit-archive/tests) | Each record is locked, the writer can only add and the reader can only read. Everybody else is refused, also administrators. |
+| [60 sample events](modules/account-alerts/tests/events/samples.py) for `account-alerts` | Each of 44 dangerous changes raises the right alert, and 16 normal ones raise none, according to the matcher that AWS uses itself |
 | `terraform test` for [`bootstrap`](bootstrap/tests) | The read-only role can lock the state, but not change it |
 | `terraform validate`, TFLint and Checkov | Every module is valid, and has no known misconfiguration except those with a reason next to them |
 
@@ -112,13 +114,13 @@ terraform init -backend=false
 terraform test
 ```
 
-**Not tested:** almost everything that needs AWS. That includes removing the resources, and whether logs, findings and budget emails arrive. Only the sign-in from GitHub was tried in a real account: it worked on 21 December 2026, with an older version of `iam-oidc`. The modules `kms`, `vpc`, `security-baseline` and `budgets` have no tests of their own yet.
+**Not tested:** almost everything that needs AWS. That includes removing the resources, and whether logs, findings, alerts and budget emails arrive. Only the sign-in from GitHub was tried in a real account: it worked on 21 December 2026, with an older version of `iam-oidc`. The modules `kms`, `vpc`, `security-baseline` and `budgets` have no tests of their own yet.
 
 ## Limits
 
 - **A budget warns you, but does not stop anything.** AWS updates the numbers behind it only a few times a day, so an email can come hours late.
 - **An administrator can delete the records of CloudTrail and Config.** Their bucket is in the same account, and `live/dev` deletes it together with everything else. The module [`audit-archive`](modules/audit-archive/README.md) keeps records that nobody can delete, but `live/dev` does not use it yet.
-- **Nobody gets a message** when GuardDuty or Security Hub finds something. [Alerts](https://github.com/kpdagrt22/aws-zero-trust-landing-zone-tf/issues/13) are planned.
+- **Nobody gets a message** when Security Hub finds something, or GuardDuty something with a severity below 7. [`account-alerts`](modules/account-alerts/README.md) only reports serious threats and dangerous changes, and `live/dev` only uses it if you set `alert_email_addresses`.
 - **CI cannot create `live/dev`,** on purpose. An administrator does that with a short session.
 - **Names, for example of buckets and roles, belong to this project.** You can only change some of them.
 

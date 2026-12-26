@@ -25,3 +25,12 @@ module "security_baseline" {
   kms_key_arn               = module.kms.key_arn
   force_destroy_log_buckets = true
 }
+
+# They need a trail of CloudTrail, such as the one of the security baseline.
+module "account_alerts" {
+  source = "../../modules/account-alerts"
+
+  count = length(var.alert_email_addresses) > 0 ? 1 : 0
+
+  email_addresses = var.alert_email_addresses
+}

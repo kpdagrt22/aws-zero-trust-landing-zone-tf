@@ -8,7 +8,7 @@ The domains are those of the [exam guide](https://docs.aws.amazon.com/aws-certif
 
 | Domain | Where to look |
 | --- | --- |
-| Detection | [`security-baseline`](../modules/security-baseline/README.md): CloudTrail in all regions, GuardDuty, AWS Config, Security Hub. [`vpc`](../modules/vpc/README.md): Flow Logs. |
+| Detection | [`security-baseline`](../modules/security-baseline/README.md): CloudTrail in all regions, GuardDuty, AWS Config, Security Hub. [`account-alerts`](../modules/account-alerts/README.md): emails about dangerous changes. [`vpc`](../modules/vpc/README.md): Flow Logs. |
 | Incident Response | Logs in one encrypted bucket and in CloudWatch, with CloudTrail's check for changed files |
 | Infrastructure Security | [`vpc`](../modules/vpc/README.md): private subnets, endpoints for S3, STS and ECR, an empty default security group |
 | Identity and Access Management | [`iam-oidc`](../modules/iam-oidc/README.md): sign-in with GitHub's tokens, separate roles to read and to change, a permissions boundary |
