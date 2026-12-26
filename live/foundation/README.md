@@ -16,7 +16,7 @@ cp live/foundation/terraform.tfvars.example live/foundation/terraform.tfvars
 # because GitHub then puts these numbers into its tokens.
 ```
 
-`terraform.tfvars` is git-ignored. Replace the example alert address with a monitored mailbox and confirm the AWS Budgets subscription email before relying on alerts.
+`terraform.tfvars` is git-ignored. Replace the example alert address with a mailbox that somebody reads, and open the link that AWS sends there within 12 hours, signed in to the account. Without that, no alerts arrive.
 
 ## Plan and Apply
 

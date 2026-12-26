@@ -38,6 +38,8 @@ Chosen option: **Option 2 — S3 Gateway Endpoint plus toggleable STS/ECR Interf
 
 ### Cost Comparison (list-price order of magnitude, USD)
 
+The table has the prices of `us-east-1`. In `ap-south-1`, the default region, a NAT Gateway costs $0.056/hr and an interface endpoint $0.013/hr per AZ (December 2026). That makes about $82 a month for two NAT Gateways and $57 for the six endpoints, so the decision is the same.
+
 | Component | Approximate cost | Notes |
 | --- | --- | --- |
 | NAT Gateway | ~$0.045/hr per AZ (~$32/month per AZ) + ~$0.045/GB data processing | Two-AZ HA baseline is ~$65/month before data fees and is always on. |

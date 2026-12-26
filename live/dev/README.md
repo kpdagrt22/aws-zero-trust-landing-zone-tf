@@ -60,7 +60,7 @@ Makefile equivalents: `make plan-dev`, `make apply-dev`, `make destroy-dev`. The
 
 ## Cost and Cleanup
 
-- Interface endpoints: approximately **$0.06/hr** for 3 services across 2 AZs, plus minimal data-processing charges. They should only exist during a lab session.
+- Interface endpoints: **$0.078/hr** in `ap-south-1` for 3 services across 2 AZs (about $57 a month if you forget them), plus minimal data-processing charges. They should only exist during a lab session.
 - KMS CMK: approximately $1/month prorated while active, plus negligible request charges. Scheduled deletion uses a 7-day pending window.
 - Flow Logs and CloudTrail CloudWatch Logs: ingestion/storage is bounded by the 7-day lab retention setting. CloudTrail's first copy of management events is free; S3 audit storage and KMS requests are minimal for a lab session.
 - GuardDuty, AWS Config, and Security Hub are enabled only while the stack runs; each can bill small usage/configuration-item charges during the session. Destroy the stack promptly after use.

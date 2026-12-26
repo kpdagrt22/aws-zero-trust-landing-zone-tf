@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Can a role do more than it should, or did you find another security problem? Do not post it here. [Report it privately](https://github.com/kpdagrt22/aws-zero-trust-landing-zone-tf/security/advisories/new).
+        Remove account numbers, ARNs, keys and email addresses from anything you paste.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - iam-oidc (CI roles)
+        - bootstrap (state storage)
+        - budgets
+        - kms
+        - vpc
+        - security-baseline (CloudTrail, GuardDuty, Config, Security Hub)
+        - live/foundation or live/dev
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the error message of Terraform or AWS.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce, with your settings
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `terraform version`, the AWS region, and the commit of this repository.
+    validations:
+      required: true
