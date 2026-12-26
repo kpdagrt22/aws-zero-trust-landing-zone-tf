@@ -26,7 +26,7 @@ The best one to start with is `iam-oidc`, because it replaces access keys in Git
 
 ```hcl
 module "github" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/iam-oidc?ref=<commit>"
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/iam-oidc?ref=v0.1.0"
 
   github_org  = "your-org"
   github_repo = "your-repo"
@@ -46,7 +46,7 @@ output "trusted_subjects" {
 }
 ```
 
-There are no releases yet, so replace `<commit>` with a [commit](https://github.com/kpdagrt22/aws-zero-trust-landing-zone-tf/commits/main) that you have looked at. Before you apply, check in the plan that `trusted_subjects` names your repository.
+Before you apply, check in the plan that `trusted_subjects` names your repository. The [changelog](CHANGELOG.md) says what changes between releases.
 
 A workflow then signs in like this:
 
@@ -117,7 +117,7 @@ terraform test
 ## Limits
 
 - **A budget warns you, but does not stop anything.** AWS updates the numbers behind it only a few times a day, so an email can come hours late.
-- **An administrator can delete the records.** The audit bucket is in the same account, and `live/dev` deletes it together with everything else. A separate archive is [planned](https://github.com/kpdagrt22/aws-zero-trust-landing-zone-tf/issues/9).
+- **An administrator can delete the records of CloudTrail and Config.** Their bucket is in the same account, and `live/dev` deletes it together with everything else. The module [`audit-archive`](modules/audit-archive/README.md) keeps records that nobody can delete, but `live/dev` does not use it yet.
 - **Nobody gets a message** when GuardDuty or Security Hub finds something. [Alerts](https://github.com/kpdagrt22/aws-zero-trust-landing-zone-tf/issues/13) are planned.
 - **CI cannot create `live/dev`,** on purpose. An administrator does that with a short session.
 - **Names, for example of buckets and roles, belong to this project.** You can only change some of them.
