@@ -40,6 +40,7 @@ Makefile equivalents: `make plan-dev`, `make apply-dev`, `make destroy-dev`. The
 - `modules/kms`: platform CMK with 365-day rotation, 7-day deletion window, alias `alias/aws-zero-trust-<environment>-platform`, and a key policy that lets CloudWatch Logs, CloudTrail, and AWS Config use the key.
 - `modules/vpc`: two-AZ VPC (`10.20.0.0/16` default), 2 public subnets (no public IP auto-assignment), 2 private subnets, IGW/public route table, no NAT Gateway, locked default security group, HTTPS-only endpoint security group, S3 Gateway Endpoint, optional STS/ECR Interface Endpoints in both AZs, and KMS-encrypted VPC Flow Logs via a dedicated least-privilege role.
 - `modules/security-baseline` (toggle: `enable_security_baseline`, default `true`): shared hardened audit S3 bucket (`aws-zero-trust-audit-<environment>-<account>-<region>`), multi-region CloudTrail with log-file validation, KMS encryption and CloudWatch Logs delivery, GuardDuty detector, AWS Config recorder/delivery channel with dedicated role and partition-aware `AWS_ConfigRole`, and Security Hub with CIS v3.0.0 + FSBP v1.0.0. `force_destroy_log_buckets = true` is passed from this ephemeral stack so teardown never hangs on non-empty audit buckets.
+- [`modules/account-alerts`](../../modules/account-alerts/README.md) (only if `alert_email_addresses` is set): emails about dangerous changes in the account. They need the trail of the security baseline, or another one that records all regions.
 
 ## Inputs
 
@@ -53,6 +54,7 @@ Makefile equivalents: `make plan-dev`, `make apply-dev`, `make destroy-dev`. The
 | `enable_interface_endpoints` | `true` | STS, ECR API, and ECR Docker endpoints in both AZs. S3 Gateway endpoint is always created. |
 | `flow_log_retention_days` | `7` | Lab retention; production should use at least 365 days. |
 | `enable_security_baseline` | `true` | Enables CloudTrail, GuardDuty, AWS Config, Security Hub, and the shared audit bucket. |
+| `alert_email_addresses` | `[]` | Who gets an email about dangerous changes. Each address has to [confirm it](../../modules/account-alerts/README.md#1-confirm-each-address) first. |
 
 ## Outputs
 

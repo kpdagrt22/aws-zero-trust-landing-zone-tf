@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for dir in bootstrap modules/iam-oidc modules/audit-archive live/foundation; do
+          for dir in bootstrap modules/iam-oidc modules/audit-archive modules/account-alerts live/foundation; do
             echo "::group::Terraform test (${dir})"
             terraform -chdir="${dir}" test -no-color
             echo "::endgroup::"
@@ -85,6 +85,10 @@ jobs:
 
       - name: Test the check of GitHub roles
         run: python3 -m unittest discover tools/github-roles/tests
+
+      # With the matcher that EventBridge uses itself. Maven and Java 17 are part of the runner.
+      - name: Test the alerts with sample events
+        run: python3 modules/account-alerts/tests/events/test.py --show
 
       - name: Setup TFLint
         uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2

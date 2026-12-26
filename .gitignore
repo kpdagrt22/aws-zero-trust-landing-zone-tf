@@ -69,3 +69,4 @@ $RECYCLE.BIN/
 
 # Python
 __pycache__/
+modules/account-alerts/tests/events/target/

@@ -62,6 +62,8 @@ If your account already uses GuardDuty, Security Hub or AWS Config in this regio
 
 In another region, also change `availability_zone_names`.
 
+To get an email when somebody changes something dangerous, set `alert_email_addresses`. Each address has to [confirm it](../modules/account-alerts/README.md#1-confirm-each-address) first.
+
 ## Remove it again
 
 ```bash

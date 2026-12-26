@@ -50,3 +50,9 @@ variable "enable_security_baseline" {
   type        = bool
   default     = true
 }
+
+variable "alert_email_addresses" {
+  description = "Who gets an email about dangerous changes in the account. An empty list creates no alerts."
+  type        = list(string)
+  default     = []
+}
