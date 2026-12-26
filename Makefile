@@ -25,6 +25,7 @@ test:
 		$(TF) -chdir="$$dir" init -backend=false -input=false -no-color >/dev/null; \
 		$(TF) -chdir="$$dir" test -no-color; \
 	done
+	python3 -m unittest discover tools/github-roles/tests
 
 lint:
 	tflint --init
