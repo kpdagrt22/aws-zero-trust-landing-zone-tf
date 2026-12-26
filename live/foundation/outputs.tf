@@ -23,6 +23,11 @@ output "apply_role_name" {
   value       = module.iam_oidc.apply_role_name
 }
 
+output "trusted_subjects" {
+  description = "Which GitHub workflows may use the plan and the apply role. Check that they name your own repository."
+  value       = module.iam_oidc.trusted_subjects
+}
+
 output "permissions_boundary_arn" {
   description = "ARN of the permissions boundary attached to both OIDC roles."
   value       = module.iam_oidc.permissions_boundary_arn

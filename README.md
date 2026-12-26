@@ -151,7 +151,7 @@ terraform -chdir=bootstrap output -raw backend_hcl > bootstrap.backend.hcl
 
 ```bash
 cp live/foundation/terraform.tfvars.example live/foundation/terraform.tfvars
-# Edit live/foundation/terraform.tfvars: replace the placeholder alert address,
+# Edit live/foundation/terraform.tfvars: name your own GitHub repository, replace the placeholder alert address,
 # and optionally give the CI roles access to the state, with the values from
 #   terraform -chdir=bootstrap output -raw state_access_policy_arn   (apply role: read and write)
 #   terraform -chdir=bootstrap output -raw state_plan_policy_arn     (plan role: read and lock)

@@ -32,6 +32,16 @@ variable "state_plan_policy_arn" {
   default     = null
 }
 
+variable "github_org" {
+  description = "GitHub organization or user that owns the repository whose workflows may use the CI roles."
+  type        = string
+}
+
+variable "github_repo" {
+  description = "GitHub repository whose workflows may use the CI roles."
+  type        = string
+}
+
 variable "github_owner_id" {
   description = "Immutable GitHub owner ID for OIDC sub claims (repositories created after July 15, 2026). Set together with github_repository_id."
   type        = string

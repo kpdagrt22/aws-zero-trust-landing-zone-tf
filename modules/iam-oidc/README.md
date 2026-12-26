@@ -6,8 +6,8 @@ Reusable module that creates a GitHub Actions OIDC provider (or reuses an existi
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `github_org` | `string` | `"kpdagrt22"` | GitHub organization or user owning the repository. |
-| `github_repo` | `string` | `"aws-zero-trust-landing-zone-tf"` | GitHub repository allowed to assume the roles. |
+| `github_org` | `string` | required | GitHub organization or user owning the repository. |
+| `github_repo` | `string` | required | GitHub repository allowed to assume the roles. |
 | `github_owner_id` | `string` | `null` | Immutable GitHub owner ID for OIDC `sub` claims on repositories created after July 15, 2026. Set together with `github_repository_id`. |
 | `github_repository_id` | `string` | `null` | Immutable GitHub repository ID for OIDC `sub` claims on repositories created after July 15, 2026. Set together with `github_owner_id`. |
 | `allowed_apply_branch` | `string` | `"main"` | Branch whose runs may assume the apply role (exact `StringEquals` match). |
@@ -30,6 +30,7 @@ Reusable module that creates a GitHub Actions OIDC provider (or reuses an existi
 | `plan_role_name` | Name of the read-only plan role. |
 | `apply_role_arn` | ARN of the branch-restricted apply role. |
 | `apply_role_name` | Name of the branch-restricted apply role. |
+| `trusted_subjects` | Which GitHub workflows may use the `plan` and the `apply` role. |
 | `permissions_boundary_arn` | ARN of the shared CI/CD permissions boundary. |
 
 ## Trust Policy Claims
@@ -64,8 +65,8 @@ The plan role attaches AWS-managed `ReadOnlyAccess`, narrowed by the boundary. T
 module "iam_oidc" {
   source = "../../modules/iam-oidc"
 
-  github_org                 = "kpdagrt22"
-  github_repo                = "aws-zero-trust-landing-zone-tf"
+  github_org                 = "your-org"
+  github_repo                = "your-repo"
   allowed_apply_branch       = "main"
   create_oidc_provider       = true
   state_access_policy_arn    = "<bootstrap state_access_policy_arn output>"

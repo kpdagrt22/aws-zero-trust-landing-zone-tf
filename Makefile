@@ -20,7 +20,7 @@ validate:
 
 # Offline: the tests use fake credentials and never call AWS.
 test:
-	@for dir in bootstrap modules/iam-oidc; do \
+	@for dir in bootstrap modules/iam-oidc live/foundation; do \
 		echo "==> Testing $$dir"; \
 		$(TF) -chdir="$$dir" init -backend=false -input=false -no-color >/dev/null; \
 		$(TF) -chdir="$$dir" test -no-color; \

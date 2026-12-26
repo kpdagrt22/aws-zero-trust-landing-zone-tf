@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for dir in bootstrap modules/iam-oidc; do
+          for dir in bootstrap modules/iam-oidc live/foundation; do
             echo "::group::Terraform test (${dir})"
             terraform -chdir="${dir}" test -no-color
             echo "::endgroup::"
