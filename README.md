@@ -11,6 +11,7 @@
 | Find roles that let strangers in | [`github-roles`](tools/github-roles/README.md): one command that lists who on GitHub can use each role of your account, and how to fix it. It works without the rest. |
 | Keep CI away from your audit trail | A limit on both roles: they cannot switch off CloudTrail, GuardDuty, AWS Config or Security Hub, or delete what was recorded |
 | Store the Terraform state safely | [`bootstrap`](bootstrap/README.md): an encrypted bucket with old versions and a lock. The read-only role cannot change the state. |
+| Keep evidence that nobody can delete | [`audit-archive`](modules/audit-archive/README.md): a locked bucket, one role that can only add records, and one that can only read them |
 | Hear about a growing bill | [`budgets`](modules/budgets/README.md): emails at fixed parts of a monthly limit |
 | Record and check what happens in the account | [`security-baseline`](modules/security-baseline/README.md): CloudTrail, GuardDuty, AWS Config and Security Hub |
 | Run workloads without a way to the internet | [`vpc`](modules/vpc/README.md): private subnets that reach S3, STS and ECR directly, and a log of all connections |
@@ -98,6 +99,7 @@ You run all of this from your own computer. No workflow in this repository chang
 | --- | --- |
 | `terraform test` for [`iam-oidc`](modules/iam-oidc/tests) and [`live/foundation`](live/foundation/tests) | Only your repository can use the roles, and the one that makes changes only from `main`. The limit refuses 24 ways to stop or delete the records. |
 | [Unit tests](tools/github-roles/tests) of `github-roles` | It knows 21 ways to write a trust policy, and says who gets in |
+| `terraform test` for [`audit-archive`](modules/audit-archive/tests) | Each record is locked, the writer can only add and the reader can only read. Everybody else is refused, also administrators. |
 | `terraform test` for [`bootstrap`](bootstrap/tests) | The read-only role can lock the state, but not change it |
 | `terraform validate`, TFLint and Checkov | Every module is valid, and has no known misconfiguration except those with a reason next to them |
 
