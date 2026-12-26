@@ -8,6 +8,7 @@
 | You want to | What you get |
 | --- | --- |
 | Let GitHub Actions use AWS without stored keys | [`iam-oidc`](modules/iam-oidc/README.md): one role that can only read, for any workflow of your repository, and one for changes, only from `main` |
+| Find roles that let strangers in | [`github-roles`](tools/github-roles/README.md): one command that lists who on GitHub can use each role of your account, and how to fix it. It works without the rest. |
 | Keep CI away from your audit trail | A limit on both roles: they cannot switch off CloudTrail, GuardDuty, AWS Config or Security Hub, or delete what was recorded |
 | Store the Terraform state safely | [`bootstrap`](bootstrap/README.md): an encrypted bucket with old versions and a lock. The read-only role cannot change the state. |
 | Hear about a growing bill | [`budgets`](modules/budgets/README.md): emails at fixed parts of a monthly limit |
@@ -96,6 +97,7 @@ You run all of this from your own computer. No workflow in this repository chang
 | Test | What it shows |
 | --- | --- |
 | `terraform test` for [`iam-oidc`](modules/iam-oidc/tests) and [`live/foundation`](live/foundation/tests) | Only your repository can use the roles, and the one that makes changes only from `main`. The limit refuses 24 ways to stop or delete the records. |
+| [Unit tests](tools/github-roles/tests) of `github-roles` | It knows 21 ways to write a trust policy, and says who gets in |
 | `terraform test` for [`bootstrap`](bootstrap/tests) | The read-only role can lock the state, but not change it |
 | `terraform validate`, TFLint and Checkov | Every module is valid, and has no known misconfiguration except those with a reason next to them |
 
