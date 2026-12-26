@@ -1,7 +1,6 @@
 variable "github_org" {
   description = "GitHub organization or user that owns the repository allowed to assume the OIDC roles."
   type        = string
-  default     = "kpdagrt22"
 
   validation {
     condition     = can(regex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$", var.github_org))
@@ -12,7 +11,6 @@ variable "github_org" {
 variable "github_repo" {
   description = "GitHub repository name allowed to assume the OIDC roles."
   type        = string
-  default     = "aws-zero-trust-landing-zone-tf"
 
   validation {
     condition     = can(regex("^[A-Za-z0-9._-]{1,100}$", var.github_repo))

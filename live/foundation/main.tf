@@ -1,6 +1,8 @@
 module "iam_oidc" {
   source = "../../modules/iam-oidc"
 
+  github_org                 = var.github_org
+  github_repo                = var.github_repo
   github_owner_id            = var.github_owner_id
   github_repository_id       = var.github_repository_id
   create_oidc_provider       = var.create_oidc_provider

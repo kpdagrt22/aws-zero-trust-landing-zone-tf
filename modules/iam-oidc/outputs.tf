@@ -23,6 +23,14 @@ output "apply_role_name" {
   value       = aws_iam_role.apply.name
 }
 
+output "trusted_subjects" {
+  description = "Which GitHub workflows may use the plan and the apply role. Check that they name your own repository."
+  value = {
+    plan  = local.plan_subject
+    apply = local.apply_subject
+  }
+}
+
 output "permissions_boundary_arn" {
   description = "ARN of the permissions boundary attached to both OIDC roles."
   value       = aws_iam_policy.cicd_permissions_boundary.arn

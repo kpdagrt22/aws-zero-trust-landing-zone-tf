@@ -16,6 +16,8 @@ override_data {
 }
 
 variables {
+  github_org                 = "octo-org"
+  github_repo                = "octo-repo"
   create_oidc_provider       = false
   existing_oidc_provider_arn = "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
 }

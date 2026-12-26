@@ -10,9 +10,10 @@ This stack uses a partial S3 backend with fixed key `state/foundation/terraform.
 # From the repository root, using outputs from the bootstrap stack:
 terraform -chdir=bootstrap output -raw backend_hcl > bootstrap.backend.hcl
 cp live/foundation/terraform.tfvars.example live/foundation/terraform.tfvars
-# Edit live/foundation/terraform.tfvars: set real alert_email_addresses, and optionally state_access_policy_arn and state_plan_policy_arn.
-# For this repo (created after July 15, 2026), also set github_owner_id and github_repository_id
-# so the OIDC trust policies match GitHub's immutable subject claim format.
+# Edit live/foundation/terraform.tfvars: set your own github_org and github_repo, real alert_email_addresses,
+# and optionally state_access_policy_arn and state_plan_policy_arn.
+# If the repository was created after July 15, 2026, also set github_owner_id and github_repository_id,
+# because GitHub then puts these numbers into its tokens.
 ```
 
 `terraform.tfvars` is git-ignored. Replace the example alert address with a monitored mailbox and confirm the AWS Budgets subscription email before relying on alerts.
@@ -32,6 +33,8 @@ make plan-foundation
 make apply-foundation
 ```
 
+Before you apply, look at `trusted_subjects` in the plan: it must name your repository, because its workflows get access to your AWS account.
+
 The Makefile and teardown uses the existing `bootstrap.backend.hcl`; never commit that file or `terraform.tfvars`.
 
 ## Inputs
@@ -43,6 +46,8 @@ The Makefile and teardown uses the existing `bootstrap.backend.hcl`; never commi
 | `monthly_limit_usd` | `50` | Monthly cost limit; notifications at 20/50/100% actual and 80/100% forecasted. |
 | `state_access_policy_arn` | `null` | Optional bootstrap `state_access_policy_arn` output for the apply role: read and write the state. |
 | `state_plan_policy_arn` | `null` | Optional bootstrap `state_plan_policy_arn` output for the plan role: read the state and take the lock. |
+| `github_org` | required | GitHub organization or user of the repository whose workflows may use the roles. |
+| `github_repo` | required | Name of that repository. |
 | `github_owner_id` | `null` | Immutable GitHub owner ID for OIDC `sub` claims; set with `github_repository_id` for repositories created after July 15, 2026. |
 | `github_repository_id` | `null` | Immutable GitHub repository ID for OIDC `sub` claims; set with `github_owner_id`. |
 | `create_oidc_provider` | `true` | Set false only when reusing an existing GitHub OIDC provider. |
@@ -53,6 +58,7 @@ The Makefile and teardown uses the existing `bootstrap.backend.hcl`; never commi
 - `oidc_provider_arn`
 - `plan_role_arn`, `plan_role_name`
 - `apply_role_arn`, `apply_role_name`
+- `trusted_subjects`: which GitHub workflows may use the roles
 - `permissions_boundary_arn`
 - `budget_name`, `budget_arn`
 
