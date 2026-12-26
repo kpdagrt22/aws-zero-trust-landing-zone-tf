@@ -83,4 +83,4 @@ module "iam_oidc" {
 }
 ```
 
-Set repository variables `AWS_PLAN_ROLE_ARN` (from `plan_role_arn`) and optionally `AWS_REGION` (`ap-south-1` by default) to run the manual `AWS OIDC Verify` workflow. To reuse an existing provider instead of creating one, set `create_oidc_provider = false` and provide `existing_oidc_provider_arn`.
+Set the repository secret `AWS_PLAN_ROLE_ARN` (from `plan_role_arn`), and optionally the variable `AWS_REGION` (`ap-south-1` by default), to run the manual `AWS OIDC Verify` workflow. To reuse an existing provider instead of creating one, set `create_oidc_provider = false` and provide `existing_oidc_provider_arn`.

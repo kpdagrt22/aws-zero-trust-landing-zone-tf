@@ -1,10 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **The workflow "AWS OIDC Verify" no longer shows the number of your AWS account in its log,** which everybody can read in a public repository. It now takes `AWS_PLAN_ROLE_ARN` from a secret instead of a variable: `gh secret set AWS_PLAN_ROLE_ARN`.
+
 ## 0.1.0
 
 The first release. Use single modules from your own Terraform, or set up a whole test account.
 
-It is a tested lab project. CI checks it without an AWS account, so nothing here has been created in a real one yet, and nobody outside has reviewed it. Read the [limits](https://github.com/kpdagrt22/aws-zero-trust-landing-zone-tf/blob/v0.1.0/README.md#limits), and try it in a test account first.
+It is a tested lab project. CI checks it without an AWS account. In a real one, only the sign-in from GitHub was tried so far, with an older version of `iam-oidc`. Nobody outside has reviewed it. Read the [limits](https://github.com/kpdagrt22/aws-zero-trust-landing-zone-tf/blob/v0.1.0/README.md#limits), and try it in a test account first.
 
 ### Two things that work alone
 

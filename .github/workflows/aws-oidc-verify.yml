@@ -16,7 +16,9 @@ jobs:
       id-token: write
 
     env:
-      AWS_PLAN_ROLE_ARN: ${{ vars.AWS_PLAN_ROLE_ARN }}
+      # A secret, because the logs of a public repository are public, and it
+      # contains the number of the account.
+      AWS_PLAN_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
       AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
 
     steps:
@@ -29,7 +31,7 @@ jobs:
         shell: bash
         run: |
           if [ -z "${AWS_PLAN_ROLE_ARN}" ]; then
-            echo "::error::Repository variable AWS_PLAN_ROLE_ARN is empty. Set it to the plan role ARN output from modules/iam-oidc before running this workflow."
+            echo "::error::The repository secret AWS_PLAN_ROLE_ARN is empty. Set it to the plan role ARN output from modules/iam-oidc before running this workflow."
             exit 1
           fi
 
@@ -39,6 +41,7 @@ jobs:
           role-to-assume: ${{ env.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: github-oidc-verify
+          mask-aws-account-id: true
 
       - name: Verify caller identity
         shell: bash

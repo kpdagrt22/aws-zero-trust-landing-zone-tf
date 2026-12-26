@@ -69,7 +69,7 @@ Chosen option: **Option 1 — GitHub Actions OIDC with split least-privilege pla
 
 - **Security posture:** Strongly improved — zero static keys, exact-branch apply trust, repo-scoped plan trust, least-privilege state access, and explicit anti-tampering denies.
 - **Expected AWS cost:** $0 for the OIDC provider, IAM roles, and IAM policy. STS sessions and API calls are negligible; only state bucket/DynamoDB costs from bootstrap apply.
-- **Operational ownership:** Platform engineering owns trust-policy changes and boundary reviews; repository variables `AWS_PLAN_ROLE_ARN` and `AWS_REGION` drive the manual OIDC verification workflow.
+- **Operational ownership:** Platform engineering owns trust-policy changes and boundary reviews; the repository secret `AWS_PLAN_ROLE_ARN` and the variable `AWS_REGION` drive the manual OIDC verification workflow.
 
 ## Upgrade Path
 

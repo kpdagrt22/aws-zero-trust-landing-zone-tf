@@ -45,7 +45,7 @@ make apply-foundation
 To check that GitHub can sign in, run the workflow **AWS OIDC Verify** in your repository. In a fork, first allow workflows on its **Actions** page.
 
 ```bash
-gh variable set AWS_PLAN_ROLE_ARN --body "$(terraform -chdir=live/foundation output -raw plan_role_arn)"
+gh secret set AWS_PLAN_ROLE_ARN --body "$(terraform -chdir=live/foundation output -raw plan_role_arn)"
 gh variable set AWS_REGION --body "ap-south-1"
 gh workflow run aws-oidc-verify.yml
 ```

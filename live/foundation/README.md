@@ -64,10 +64,10 @@ The Makefile and teardown uses the existing `bootstrap.backend.hcl`; never commi
 
 ## Post-Apply Wiring
 
-Set repository variables used by `.github/workflows/aws-oidc-verify.yml` (and future Terraform plan/apply workflows):
+Set the secret and the variable used by `.github/workflows/aws-oidc-verify.yml` (and future Terraform plan/apply workflows):
 
 ```bash
-gh variable set AWS_PLAN_ROLE_ARN --body "$(terraform -chdir=live/foundation output -raw plan_role_arn)"
+gh secret set AWS_PLAN_ROLE_ARN --body "$(terraform -chdir=live/foundation output -raw plan_role_arn)"
 gh variable set AWS_REGION --body "ap-south-1"
 ```
 
