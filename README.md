@@ -112,7 +112,7 @@ terraform init -backend=false
 terraform test
 ```
 
-**Not tested:** everything that needs AWS. That includes creating and removing the resources, and whether logs, findings and budget emails arrive. The modules `kms`, `vpc`, `security-baseline` and `budgets` have no tests of their own yet.
+**Not tested:** almost everything that needs AWS. That includes removing the resources, and whether logs, findings and budget emails arrive. Only the sign-in from GitHub was tried in a real account: it worked on 21 December 2026, with an older version of `iam-oidc`. The modules `kms`, `vpc`, `security-baseline` and `budgets` have no tests of their own yet.
 
 ## Limits
 
