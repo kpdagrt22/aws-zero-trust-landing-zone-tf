@@ -50,7 +50,7 @@ For repositories created after July 15, 2026, GitHub's default `sub` claim inclu
 
 `aws_iam_policy.cicd_permissions_boundary` is attached to both roles and caps what their identity policies can do:
 
-- Explicit `Allow` lists only (no `Action: "*"`) for scoped S3 (`aws-zero-trust-*`), DynamoDB (`aws-zero-trust-*`), KMS, EC2/VPC, CloudTrail (`aws-zero-trust-*`), CloudWatch Logs (`/aws/aws-zero-trust/*`), GuardDuty, Security Hub, SNS (`aws-zero-trust-*`), AWS Budgets, AWS Config, IAM read-only, and `sts:GetCallerIdentity`.
+- Explicit `Allow` lists only (no `Action: "*"`) for scoped S3 (`aws-zero-trust-*`), KMS, EC2/VPC, CloudTrail (`aws-zero-trust-*`), CloudWatch Logs (`/aws/aws-zero-trust/*`), GuardDuty, Security Hub, SNS (`aws-zero-trust-*`), AWS Budgets, AWS Config, IAM read-only, and `sts:GetCallerIdentity`.
 - Account-level regional actions are gated with `aws:RequestedRegion`; global/account-level actions (Budgets, IAM read-only, STS) are gated with `aws:PrincipalAccount` because global services route to `us-east-1`.
 - Explicit `Deny` guardrails block account/billing/organization takeover, static IAM user/access-key creation, and disabling/deleting CloudTrail, GuardDuty, Security Hub, or KMS keys.
 - CI also cannot change what is recorded or delete the records: trail settings, the AWS Config recorder and delivery channel, KMS key policies, log groups and their retention, and the audit bucket (`aws-zero-trust-audit-*`) with its objects.

@@ -75,8 +75,8 @@ run "boundary" {
         ["s3:GetObject", "arn:aws:s3:::aws-zero-trust-tfstate-111122223333-ap-southeast-1/state/dev/terraform.tfstate"],
         ["s3:PutObject", "arn:aws:s3:::aws-zero-trust-tfstate-111122223333-ap-southeast-1/state/dev/terraform.tfstate"],
         ["s3:DeleteObject", "arn:aws:s3:::aws-zero-trust-tfstate-111122223333-ap-southeast-1/state/dev/terraform.tfstate"],
-        ["dynamodb:PutItem", "arn:aws:dynamodb:ap-southeast-1:111122223333:table/aws-zero-trust-tf-locks"],
-        ["dynamodb:DeleteItem", "arn:aws:dynamodb:ap-southeast-1:111122223333:table/aws-zero-trust-tf-locks"],
+        ["s3:PutObject", "arn:aws:s3:::aws-zero-trust-tfstate-111122223333-ap-southeast-1/state/dev/terraform.tfstate.tflock"],
+        ["s3:DeleteObject", "arn:aws:s3:::aws-zero-trust-tfstate-111122223333-ap-southeast-1/state/dev/terraform.tfstate.tflock"],
       ] :
       toset([
         for s in data.aws_iam_policy_document.cicd_permissions_boundary.statement : s.effect
@@ -84,6 +84,6 @@ run "boundary" {
         && anytrue([for r in s.resources : can(regex("^${replace(r, "*", ".*")}$", c[1]))])
       ]) == toset(["Allow"])
     ])
-    error_message = "The boundary must allow access to the remote state."
+    error_message = "The boundary must allow access to the remote state and its lock."
   }
 }

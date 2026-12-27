@@ -64,6 +64,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "state" {
     noncurrent_version_expiration {
       noncurrent_days = 90
     }
+
+    # Each lock leaves a marker behind when it is released.
+    expiration {
+      expired_object_delete_marker = true
+    }
   }
 
   rule {
@@ -112,8 +117,11 @@ resource "aws_s3_bucket_policy" "state" {
   depends_on = [aws_s3_bucket_public_access_block.state]
 }
 
+# Only for setups from before v0.2.0, until everybody uses the lock in S3.
 resource "aws_dynamodb_table" "lock" {
   #checkov:skip=CKV_AWS_119:Intentional - bootstrap lock table uses AWS-owned encryption to avoid the recurring KMS CMK charge; KMS CMK upgrade path is documented in bootstrap/README.md.
+  count = var.lock_table_name == null ? 0 : 1
+
   name         = var.lock_table_name
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "LockID"
@@ -147,16 +155,21 @@ data "aws_iam_policy_document" "state_access" {
     resources = ["${aws_s3_bucket.state.arn}/${local.state_prefix}*"]
   }
 
-  statement {
-    sid       = "ManageStateLocks"
-    effect    = "Allow"
-    actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"]
-    resources = [aws_dynamodb_table.lock.arn]
+  dynamic "statement" {
+    for_each = aws_dynamodb_table.lock
+
+    content {
+      sid       = "ManageStateLocks"
+      effect    = "Allow"
+      actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"]
+      resources = [statement.value.arn]
+    }
   }
 }
 
 resource "aws_iam_policy" "state_access" {
-  name        = local.state_access_policy_name
+  name = local.state_access_policy_name
+  # Terraform replaces a policy to change its description, and AWS refuses that while a role uses it.
   description = "Least-privilege access to the Terraform remote state bucket and DynamoDB lock table."
   policy      = data.aws_iam_policy_document.state_access.json
 }
@@ -177,7 +190,7 @@ data "aws_iam_policy_document" "state_plan" {
     resources = ["${aws_s3_bucket.state.arn}/${local.state_prefix}*"]
   }
 
-  # Only used by stacks that set use_lockfile = true.
+  # The lock is a file next to the state, with this ending.
   statement {
     sid       = "ManageLockFiles"
     effect    = "Allow"
@@ -185,25 +198,33 @@ data "aws_iam_policy_document" "state_plan" {
     resources = ["${aws_s3_bucket.state.arn}/${local.state_prefix}*.tflock"]
   }
 
-  statement {
-    sid       = "ReadStateLocks"
-    effect    = "Allow"
-    actions   = ["dynamodb:GetItem"]
-    resources = [aws_dynamodb_table.lock.arn]
+  dynamic "statement" {
+    for_each = aws_dynamodb_table.lock
+
+    content {
+      sid       = "ReadStateLocks"
+      effect    = "Allow"
+      actions   = ["dynamodb:GetItem"]
+      resources = [statement.value.arn]
+    }
   }
 
   # The table also holds a checksum of each state, with "-md5" at the end of the
   # key. Terraform refuses to work with a state whose checksum is wrong.
-  statement {
-    sid       = "ManageStateLocksButNotChecksums"
-    effect    = "Allow"
-    actions   = ["dynamodb:PutItem", "dynamodb:DeleteItem"]
-    resources = [aws_dynamodb_table.lock.arn]
+  dynamic "statement" {
+    for_each = aws_dynamodb_table.lock
 
-    condition {
-      test     = "ForAllValues:StringNotLike"
-      variable = "dynamodb:LeadingKeys"
-      values   = ["*-md5"]
+    content {
+      sid       = "ManageStateLocksButNotChecksums"
+      effect    = "Allow"
+      actions   = ["dynamodb:PutItem", "dynamodb:DeleteItem"]
+      resources = [statement.value.arn]
+
+      condition {
+        test     = "ForAllValues:StringNotLike"
+        variable = "dynamodb:LeadingKeys"
+        values   = ["*-md5"]
+      }
     }
   }
 }
