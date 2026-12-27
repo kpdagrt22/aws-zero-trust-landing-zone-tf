@@ -4,7 +4,7 @@ Near-zero-cost persistent stack that owns the GitHub Actions OIDC plan/apply rol
 
 ## Remote State
 
-This stack uses a partial S3 backend with fixed key `state/foundation/terraform.tfstate`. The bucket, Region, DynamoDB lock table, and encryption flag come from the git-ignored `bootstrap.backend.hcl` at the repository root.
+This stack uses a partial S3 backend with fixed key `state/foundation/terraform.tfstate`. The bucket, the region, the encryption and the lock come from the git-ignored `bootstrap.backend.hcl` at the repository root.
 
 ```bash
 # From the repository root, using outputs from the bootstrap stack:
@@ -75,6 +75,6 @@ Then run the manual **AWS OIDC Verify** workflow from GitHub Actions. It fails f
 
 ## Cost and Teardown
 
-- Persistent cost is effectively $0: IAM OIDC provider, IAM roles/policy, and AWS Budgets have no direct charge. State storage/DynamoDB costs from `bootstrap/` are negligible.
+- Persistent cost is effectively $0: IAM OIDC provider, IAM roles/policy, and AWS Budgets have no direct charge. The state storage of `bootstrap/` costs cents.
 - OIDC roles and the permissions boundary are persistent by design; destroying this stack removes CI access to AWS and the budget alerts.
 - Do not run `terraform destroy` here unless you are intentionally retiring the foundation stack.

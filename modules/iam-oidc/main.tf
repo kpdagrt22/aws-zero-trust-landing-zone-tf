@@ -106,7 +106,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
     resources = ["arn:${local.partition}:s3:::aws-zero-trust-*"]
   }
 
-  # S3 object access for landing-zone buckets; state keys remain under state/.
+  # S3 object access for landing-zone buckets; the state and its locks remain under state/.
   statement {
     effect = "Allow"
 
@@ -118,30 +118,6 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
     ]
 
     resources = ["arn:${local.partition}:s3:::aws-zero-trust-*/*"]
-  }
-
-  # DynamoDB tables for state locking, cost guardrails, and landing-zone workloads.
-  statement {
-    effect = "Allow"
-
-    actions = [
-      "dynamodb:CreateTable",
-      "dynamodb:DeleteTable",
-      "dynamodb:DescribeContinuousBackups",
-      "dynamodb:DescribeTable",
-      "dynamodb:DescribeTimeToLive",
-      "dynamodb:GetItem",
-      "dynamodb:ListTagsOfResource",
-      "dynamodb:PutItem",
-      "dynamodb:TagResource",
-      "dynamodb:UntagResource",
-      "dynamodb:UpdateContinuousBackups",
-      "dynamodb:UpdateTable",
-      "dynamodb:UpdateTimeToLive",
-      "dynamodb:DeleteItem",
-    ]
-
-    resources = ["arn:${local.partition}:dynamodb:${local.region}:${local.account_id}:table/aws-zero-trust-*"]
   }
 
   # KMS key and alias management, plus cryptographic operations for landing-zone keys.

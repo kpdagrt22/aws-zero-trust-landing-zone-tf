@@ -1,5 +1,5 @@
 variable "aws_region" {
-  description = "AWS Region for the Terraform state bucket, lock table, and bootstrap resources."
+  description = "AWS Region for the Terraform state bucket."
   type        = string
   default     = "ap-south-1"
 
@@ -21,12 +21,12 @@ variable "state_bucket_prefix" {
 }
 
 variable "lock_table_name" {
-  description = "Name of the DynamoDB table used for Terraform state locking."
+  description = "Only to move a setup from before v0.2.0: the name of its DynamoDB table, which was aws-zero-trust-tf-locks. Null removes the table."
   type        = string
-  default     = "aws-zero-trust-tf-locks"
+  default     = null
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9_.-]{3,255}$", var.lock_table_name))
+    condition     = var.lock_table_name == null || can(regex("^[A-Za-z0-9_.-]{3,255}$", var.lock_table_name))
     error_message = "lock_table_name must be 3-255 characters and contain only letters, digits, underscores, hyphens, or periods."
   }
 }

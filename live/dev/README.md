@@ -4,7 +4,7 @@ Ephemeral VPC + KMS stack for lab sessions. Everything created here must be dest
 
 ## Remote State
 
-This stack uses a partial S3 backend with fixed key `state/dev/terraform.tfstate`. The bucket, Region, DynamoDB lock table, and encryption flag come from the git-ignored `bootstrap.backend.hcl` at the repository root.
+This stack uses a partial S3 backend with fixed key `state/dev/terraform.tfstate`. The bucket, the region, the encryption and the lock come from the git-ignored `bootstrap.backend.hcl` at the repository root.
 
 ```bash
 # From the repository root, using outputs from the bootstrap stack:
