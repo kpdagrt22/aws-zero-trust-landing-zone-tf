@@ -20,7 +20,7 @@ variable "name" {
 }
 
 variable "expected_role_arns" {
-  description = "Roles that change access, keys and buckets as their job, for example the one that runs Terraform. Such changes by them send no alert."
+  description = "Roles that change access, keys and buckets as their job, for example the one that runs Terraform. Such changes by them send no alert, everything else still does."
   type        = set(string)
   default     = []
 
@@ -37,7 +37,7 @@ variable "other_regions" {
 }
 
 variable "kms_key_arn" {
-  description = "Your own KMS key to encrypt the messages while SNS stores them. If somebody disables this key, no alerts arrive. Null stores them without a key."
+  description = "Your own KMS key to encrypt the messages while SNS stores them. Its key policy must let IAM policies of the account decide, as the one of the module kms does. If somebody disables this key, no alerts arrive, not even about that. Null stores them without a key."
   type        = string
   default     = null
 }

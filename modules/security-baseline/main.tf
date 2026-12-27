@@ -6,14 +6,14 @@ locals {
   account_id                  = data.aws_caller_identity.current.account_id
   partition                   = data.aws_partition.current.partition
   region                      = data.aws_region.current.region
-  audit_bucket_name           = "aws-zero-trust-audit-${var.environment}-${local.account_id}-${local.region}"
-  trail_name                  = "aws-zero-trust-${var.environment}-trail"
+  audit_bucket_name           = "${var.name_prefix}-audit-${var.environment}-${local.account_id}-${local.region}"
+  trail_name                  = "${var.name_prefix}-${var.environment}-trail"
   trail_arn                   = "arn:${local.partition}:cloudtrail:${local.region}:${local.account_id}:trail/${local.trail_name}"
-  config_recorder_name        = "aws-zero-trust-${var.environment}-config-recorder"
-  config_delivery_channel     = "aws-zero-trust-${var.environment}-config-delivery"
-  cloudtrail_log_group_name   = "/aws/aws-zero-trust/${var.environment}/cloudtrail"
-  cloudtrail_role_name        = "aws-zero-trust-${var.environment}-cloudtrail-logs"
-  config_role_name            = "aws-zero-trust-${var.environment}-config"
+  config_recorder_name        = "${var.name_prefix}-${var.environment}-config-recorder"
+  config_delivery_channel     = "${var.name_prefix}-${var.environment}-config-delivery"
+  cloudtrail_log_group_name   = "/aws/${var.name_prefix}/${var.environment}/cloudtrail"
+  cloudtrail_role_name        = "${var.name_prefix}-${var.environment}-cloudtrail-logs"
+  config_role_name            = "${var.name_prefix}-${var.environment}-config"
   cis_standard_arn            = "arn:${local.partition}:securityhub:${local.region}::standards/cis-aws-foundations-benchmark/v/3.0.0"
   fsbp_standard_arn           = "arn:${local.partition}:securityhub:${local.region}::standards/aws-foundational-security-best-practices/v/1.0.0"
   cloudtrail_audit_prefix_arn = "${aws_s3_bucket.audit.arn}/cloudtrail/AWSLogs/${local.account_id}/*"
@@ -344,7 +344,7 @@ resource "aws_guardduty_detector" "main" {
   enable                       = true
   finding_publishing_frequency = "SIX_HOURS"
 
-  tags = merge(var.tags, { Name = "aws-zero-trust-${var.environment}-guardduty" })
+  tags = merge(var.tags, { Name = "${var.name_prefix}-${var.environment}-guardduty" })
 }
 
 # AWS Config role, scoped delivery policy, recorder, delivery channel, and status.
@@ -410,7 +410,7 @@ data "aws_iam_policy_document" "config_delivery" {
 resource "aws_iam_role_policy" "config" {
   count = var.enable_config ? 1 : 0
 
-  name   = "aws-zero-trust-${var.environment}-config-delivery"
+  name   = "${var.name_prefix}-${var.environment}-config-delivery"
   role   = aws_iam_role.config[0].id
   policy = data.aws_iam_policy_document.config_delivery.json
 }

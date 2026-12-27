@@ -1,0 +1,19 @@
+# Writes the tables of inputs and outputs into the README of each module: make docs
+version: 0.25.1
+formatter: markdown table
+
+sections:
+  show: [inputs, outputs]
+
+sort:
+  enabled: true
+  by: required
+
+output:
+  file: README.md
+  mode: inject
+
+settings:
+  anchor: false
+  escape: false
+  html: false

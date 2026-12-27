@@ -14,13 +14,37 @@ module "archive" {
   source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/audit-archive?ref=v0.1.0"
 
   bucket_name         = "acme-audit-111122223333"
-  retention_days      = 365
+  retention_days      = 7
   writer_trust_policy = data.aws_iam_policy_document.writer_trust.json
   reader_trust_policy = data.aws_iam_policy_document.reader_trust.json
 }
+
+# Who may add records.
+data "aws_iam_policy_document" "writer_trust" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::111122223333:role/backup-job"]
+    }
+  }
+}
+
+# Who may read them.
+data "aws_iam_policy_document" "reader_trust" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::111122223333:role/auditor"]
+    }
+  }
+}
 ```
 
-The two trust policies say who may use the roles. [The example](examples/mcp-gateway/main.tf) has both: a pod in EKS that adds records, and people who read them after signing in with a second factor.
+[Another example](examples/mcp-gateway/main.tf) has a pod in EKS that adds the records, and people who read them after signing in with a second factor.
 
 ## Which lock mode?
 
@@ -48,26 +72,29 @@ The records in the file are readable, because the gateway decrypts them. In the 
 
 A job inside the cluster that needs no access to `kubectl` is [planned](https://github.com/kpdagrt22/mcp-oauth21-security-gateway/issues/48).
 
+<!-- BEGIN_TF_DOCS -->
 ## Inputs
 
-| Name | Type | Default | Description |
-| --- | --- | --- | --- |
-| `bucket_name` | `string` | required | Name of the bucket, unique in all of AWS. The names of the roles start with it. |
-| `writer_trust_policy` | `string` | required | Trust policy (JSON) for the role that adds records |
-| `reader_trust_policy` | `string` | required | Trust policy (JSON) for the role that reads records |
-| `retention_days` | `number` | `365` | For how many days nobody can delete a record |
-| `lock_mode` | `string` | `"GOVERNANCE"` | `GOVERNANCE` or `COMPLIANCE`, see above |
-| `delete_after_days` | `number` | `null` | Delete records after this many days. Null keeps them forever. |
-| `kms_key_arn` | `string` | `null` | Your own KMS key. Its key policy must let IAM policies of the account decide, as the one of [`kms`](../kms/README.md) does. Null uses a key of S3. |
-| `tags` | `map(string)` | `{}` | Tags for all resources |
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| bucket_name | Name of the bucket. It must be unique in all of AWS, so include the account number or a random part. | `string` | n/a | yes |
+| reader_trust_policy | Trust policy (JSON) that says who may use the role that reads records, for example your auditors. | `string` | n/a | yes |
+| writer_trust_policy | Trust policy (JSON) that says who may use the role that adds records. | `string` | n/a | yes |
+| delete_after_days | Delete records after this many days. Must be more than retention_days. Null keeps them forever. | `number` | `null` | no |
+| kms_key_arn | Your own KMS key for the encryption. Its key policy must let IAM policies of the account decide, as the one of the module kms does. Null uses a key of S3, which costs nothing. | `string` | `null` | no |
+| lock_mode | GOVERNANCE: somebody with a special permission can still delete records. COMPLIANCE: nobody can, not even the root user or AWS. | `string` | `"GOVERNANCE"` | no |
+| retention_days | For how many days nobody can delete a record. It counts from the day the record was added. | `number` | `365` | no |
+| tags | Tags for all resources. | `map(string)` | `{}` | no |
 
 ## Outputs
 
 | Name | Description |
-| --- | --- |
-| `bucket_name`, `bucket_arn` | The bucket |
-| `writer_role_arn` | The role that adds records |
-| `reader_role_arn` | The role that reads records |
+| ---- | ----------- |
+| bucket_arn | ARN of the bucket with the records. |
+| bucket_name | Name of the bucket with the records. |
+| reader_role_arn | Role that reads records and can do nothing else. |
+| writer_role_arn | Role that adds records and can do nothing else. |
+<!-- END_TF_DOCS -->
 
 ## Limits
 

@@ -5,6 +5,10 @@
 - **New module [`account-alerts`](modules/account-alerts/README.md):** an email when somebody uses the root user, stops CloudTrail, or changes access, keys, buckets or the alerts themselves. Each one says what to do.
 - **The workflow "AWS OIDC Verify" no longer shows the number of your AWS account in its log,** which everybody can read in a public repository. It now takes `AWS_PLAN_ROLE_ARN` from a secret instead of a variable: `gh secret set AWS_PLAN_ROLE_ARN`.
 - **Terraform now locks the state with a file in S3,** and `bootstrap` no longer creates a DynamoDB table. Do you have a setup from v0.1.0? Then [move it step by step](bootstrap/README.md#move-from-the-dynamodb-table). Without `lock_table_name`, the next apply deletes the table that you still use. The outputs `dynamodb_table_name` and `dynamodb_table_arn` are gone.
+- **The modules work in your own project now:**
+  - `iam-oidc` can use your own limit for the CI roles, with `create_permissions_boundary = false` and `permissions_boundary_arn`. Until now, the roles could only do what this project needs.
+  - `name_prefix` in `iam-oidc`, `kms`, `vpc` and `security-baseline` replaces `aws-zero-trust` in all names. Choose it before the first apply: a later change replaces resources, for example the audit bucket.
+  - Each README has an example that you can copy. CI tries all of them.
 
 ## 0.1.0
 

@@ -42,7 +42,7 @@ variable "delete_after_days" {
 }
 
 variable "kms_key_arn" {
-  description = "Your own KMS key for the encryption. Null uses a key of S3, which costs nothing."
+  description = "Your own KMS key for the encryption. Its key policy must let IAM policies of the account decide, as the one of the module kms does. Null uses a key of S3, which costs nothing."
   type        = string
   default     = null
 }

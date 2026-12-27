@@ -13,12 +13,12 @@ data "aws_availability_zones" "available" {
 locals {
   account_id     = data.aws_caller_identity.current.account_id
   region         = data.aws_region.current.region
-  name_prefix    = "aws-zero-trust-${var.environment}"
+  name_prefix    = "${var.name_prefix}-${var.environment}"
   azs            = data.aws_availability_zones.available.names
   public_cidrs   = [cidrsubnet(var.vpc_cidr, 8, 0), cidrsubnet(var.vpc_cidr, 8, 1)]
   private_cidrs  = [cidrsubnet(var.vpc_cidr, 8, 2), cidrsubnet(var.vpc_cidr, 8, 3)]
   interface_ends = var.enable_interface_endpoints ? toset(["sts", "ecr.api", "ecr.dkr"]) : toset([])
-  flow_log_name  = "/aws/aws-zero-trust/${var.environment}/vpc-flow-logs"
+  flow_log_name  = "/aws/${var.name_prefix}/${var.environment}/vpc-flow-logs"
 }
 
 resource "aws_vpc" "main" {
