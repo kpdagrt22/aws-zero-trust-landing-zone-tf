@@ -111,8 +111,41 @@ variable "max_session_duration" {
   }
 }
 
+variable "create_permissions_boundary" {
+  description = "Limit both roles to what this landing zone needs. Set to false for your own Terraform, and set permissions_boundary_arn instead."
+  type        = bool
+  default     = true
+}
+
+variable "permissions_boundary_arn" {
+  description = "ARN of the policy that limits both roles, whatever other policies they get. Required when create_permissions_boundary is false."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.create_permissions_boundary == (var.permissions_boundary_arn == null)
+    error_message = "Set permissions_boundary_arn when create_permissions_boundary is false, and only then."
+  }
+
+  validation {
+    condition     = var.permissions_boundary_arn == null || can(regex("^arn:aws[a-zA-Z-]*:iam::([0-9]{12}|aws):policy/.+$", var.permissions_boundary_arn))
+    error_message = "permissions_boundary_arn must be null or the ARN of an IAM policy."
+  }
+}
+
+variable "name_prefix" {
+  description = "The limit lets both roles manage buckets, keys, trails, log groups and topics whose names start with this. Use the same prefix in the other modules. The name of the bucket with the Terraform state must start with it too."
+  type        = string
+  default     = "aws-zero-trust"
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{0,12}[a-z0-9]$", var.name_prefix))
+    error_message = "name_prefix must be 2-14 lowercase letters, digits, or hyphens, and begin and end with a letter or digit."
+  }
+}
+
 variable "permissions_boundary_name" {
-  description = "Name of the customer-managed IAM permissions boundary attached to both OIDC roles."
+  description = "Name of the policy that limits both roles, if this module creates it."
   type        = string
   default     = "github-actions-tf-permissions-boundary"
 

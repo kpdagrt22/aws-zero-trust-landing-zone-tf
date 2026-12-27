@@ -15,6 +15,8 @@ locals {
   apply_subject      = "${local.repo_subject}:ref:refs/heads/${var.allowed_apply_branch}"
   oidc_provider_arn  = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : var.existing_oidc_provider_arn
   oidc_provider_name = "github-actions-oidc"
+
+  permissions_boundary_arn = var.create_permissions_boundary ? aws_iam_policy.cicd_permissions_boundary[0].arn : var.permissions_boundary_arn
 }
 
 # thumbprint_list is optional+computed in hashicorp/aws 6.75.0; AWS natively trusts GitHub's OIDC root CA.
@@ -77,7 +79,7 @@ data "aws_iam_policy_document" "apply_trust" {
 }
 
 data "aws_iam_policy_document" "cicd_permissions_boundary" {
-  # S3 bucket configuration for landing-zone buckets named aws-zero-trust-*.
+  # S3 bucket configuration for landing-zone buckets named <name_prefix>-*.
   statement {
     effect = "Allow"
 
@@ -103,7 +105,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
       "s3:DeleteBucketPolicy",
     ]
 
-    resources = ["arn:${local.partition}:s3:::aws-zero-trust-*"]
+    resources = ["arn:${local.partition}:s3:::${var.name_prefix}-*"]
   }
 
   # S3 object access for landing-zone buckets; the state and its locks remain under state/.
@@ -117,7 +119,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
       "s3:PutObject",
     ]
 
-    resources = ["arn:${local.partition}:s3:::aws-zero-trust-*/*"]
+    resources = ["arn:${local.partition}:s3:::${var.name_prefix}-*/*"]
   }
 
   # KMS key and alias management, plus cryptographic operations for landing-zone keys.
@@ -142,7 +144,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
 
     resources = [
       "arn:${local.partition}:kms:${local.region}:${local.account_id}:key/*",
-      "arn:${local.partition}:kms:${local.region}:${local.account_id}:alias/aws-zero-trust-*",
+      "arn:${local.partition}:kms:${local.region}:${local.account_id}:alias/${var.name_prefix}-*",
     ]
   }
 
@@ -224,7 +226,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
     ]
   }
 
-  # CloudTrail trail management for landing-zone trails named aws-zero-trust-*.
+  # CloudTrail trail management for landing-zone trails named <name_prefix>-*.
   statement {
     effect = "Allow"
 
@@ -238,7 +240,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
       "cloudtrail:StartLogging",
     ]
 
-    resources = ["arn:${local.partition}:cloudtrail:${local.region}:${local.account_id}:trail/aws-zero-trust-*"]
+    resources = ["arn:${local.partition}:cloudtrail:${local.region}:${local.account_id}:trail/${var.name_prefix}-*"]
   }
 
   # CloudWatch Logs groups for centralized landing-zone logging.
@@ -251,7 +253,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
       "logs:TagResource",
     ]
 
-    resources = ["arn:${local.partition}:logs:${local.region}:${local.account_id}:log-group:/aws/aws-zero-trust/*"]
+    resources = ["arn:${local.partition}:logs:${local.region}:${local.account_id}:log-group:/aws/${var.name_prefix}/*"]
   }
 
   # GuardDuty detector read, finding, and tagging operations. Mutating actions are denied below.
@@ -270,7 +272,7 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
     resources = ["arn:${local.partition}:guardduty:${local.region}:${local.account_id}:detector/*"]
   }
 
-  # SNS topics and subscriptions for Budgets and security alerts named aws-zero-trust-*.
+  # SNS topics and subscriptions for Budgets and security alerts named <name_prefix>-*.
   statement {
     effect = "Allow"
 
@@ -289,8 +291,8 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
     ]
 
     resources = [
-      "arn:${local.partition}:sns:${local.region}:${local.account_id}:aws-zero-trust-*",
-      "arn:${local.partition}:sns:${local.region}:${local.account_id}:aws-zero-trust-*:*",
+      "arn:${local.partition}:sns:${local.region}:${local.account_id}:${var.name_prefix}-*",
+      "arn:${local.partition}:sns:${local.region}:${local.account_id}:${var.name_prefix}-*:*",
     ]
   }
 
@@ -383,11 +385,13 @@ data "aws_iam_policy_document" "cicd_permissions_boundary" {
   statement {
     effect    = "Deny"
     actions   = ["s3:Delete*", "s3:Put*"]
-    resources = ["arn:${local.partition}:s3:::aws-zero-trust-audit-*"]
+    resources = ["arn:${local.partition}:s3:::${var.name_prefix}-audit-*"]
   }
 }
 
 resource "aws_iam_policy" "cicd_permissions_boundary" {
+  count = var.create_permissions_boundary ? 1 : 0
+
   name        = var.permissions_boundary_name
   description = "Permissions boundary for GitHub Actions Terraform plan and apply roles."
   policy      = data.aws_iam_policy_document.cicd_permissions_boundary.minified_json
@@ -398,7 +402,7 @@ resource "aws_iam_role" "plan" {
   name                 = var.plan_role_name
   description          = "Read-only Terraform plan role assumed by GitHub Actions via OIDC."
   max_session_duration = var.max_session_duration
-  permissions_boundary = aws_iam_policy.cicd_permissions_boundary.arn
+  permissions_boundary = local.permissions_boundary_arn
   assume_role_policy   = data.aws_iam_policy_document.plan_trust.json
   tags                 = merge(var.tags, { Name = var.plan_role_name })
 }
@@ -407,7 +411,7 @@ resource "aws_iam_role" "apply" {
   name                 = var.apply_role_name
   description          = "Terraform apply role assumed by GitHub Actions via OIDC from the allowed branch only."
   max_session_duration = var.max_session_duration
-  permissions_boundary = aws_iam_policy.cicd_permissions_boundary.arn
+  permissions_boundary = local.permissions_boundary_arn
   assume_role_policy   = data.aws_iam_policy_document.apply_trust.json
   tags                 = merge(var.tags, { Name = var.apply_role_name })
 }

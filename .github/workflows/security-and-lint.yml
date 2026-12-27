@@ -83,6 +83,22 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Try the examples of the READMEs
+        env:
+          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}
+        run: python3 tools/readme-examples/check.py
+
+      - name: Tables in the READMEs are up to date
+        env:
+          VERSION: v0.25.1
+          SHA256: 246f1a3211c9dbbed4c4af82b856dbd40acda78816ac8cdb5203c2869b659c76
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/docs.tar.gz" "https://github.com/terraform-docs/terraform-docs/releases/download/$VERSION/terraform-docs-$VERSION-linux-amd64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/docs.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/docs.tar.gz" -C "$RUNNER_TEMP" terraform-docs
+          PATH="$RUNNER_TEMP:$PATH" make docs
+          git diff --exit-code -- modules || { echo "::error::Run make docs and commit the result."; exit 1; }
+
       - name: Test the check of GitHub roles
         run: python3 -m unittest discover tools/github-roles/tests
 

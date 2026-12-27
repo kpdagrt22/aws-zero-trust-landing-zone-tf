@@ -33,5 +33,5 @@ output "trusted_subjects" {
 
 output "permissions_boundary_arn" {
   description = "ARN of the permissions boundary attached to both OIDC roles."
-  value       = aws_iam_policy.cicd_permissions_boundary.arn
+  value       = local.permissions_boundary_arn
 }

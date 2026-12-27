@@ -6,7 +6,7 @@ locals {
   account_id      = data.aws_caller_identity.current.account_id
   partition       = data.aws_partition.current.partition
   region          = data.aws_region.current.region
-  alias_name      = "alias/aws-zero-trust-${var.environment}-platform"
+  alias_name      = "alias/${var.name_prefix}-${var.environment}-platform"
   key_description = "Zero-trust landing-zone platform CMK for ${var.environment} workloads."
 }
 
@@ -148,7 +148,7 @@ resource "aws_kms_key" "platform" {
   rotation_period_in_days = 365
   is_enabled              = true
   policy                  = data.aws_iam_policy_document.key_policy.json
-  tags                    = merge(var.tags, { Name = "aws-zero-trust-${var.environment}-platform" })
+  tags                    = merge(var.tags, { Name = "${var.name_prefix}-${var.environment}-platform" })
 }
 
 resource "aws_kms_alias" "platform" {

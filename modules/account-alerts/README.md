@@ -29,6 +29,10 @@ module "alerts" {
 
 **It needs a trail of CloudTrail** that records management events in all regions. Without one, AWS does not tell the rules about any change, and you get no error either. [`security-baseline`](../security-baseline/README.md) creates such a trail.
 
+**Keep the three regions in `other_regions`,** and add all that you use. AWS reports all changes to users and roles in `us-east-1`, wherever you are, and sign-ins of the root user in one of the three.
+
+**Choose the expected roles with care.** If somebody steals one of them, you will not hear about new access that they give themselves.
+
 ### 1. Confirm each address
 
 AWS sends each address an email with a link. Until somebody opens it, no alerts arrive.
@@ -121,27 +125,25 @@ The alert has a command that shows the whole finding. AWS describes [each type](
 
 Every change with Terraform sends this alert too. If it was not you, apply your Terraform again, and check that all rules are on: `aws events list-rules --name-prefix account-alerts`.
 
+<!-- BEGIN_TF_DOCS -->
 ## Inputs
 
-| Name | Type | Default | Description |
-| --- | --- | --- | --- |
-| `email_addresses` | `set(string)` | required | Who gets the alerts |
-| `expected_role_arns` | `set(string)` | `[]` | Roles that change access, keys and buckets as their job. Such changes by them send no alert, everything else still does. |
-| `other_regions` | `set(string)` | `us-east-1`, `us-east-2`, `us-west-2` | Regions to watch besides the one of the provider. Add all that you use. |
-| `name` | `string` | `"account-alerts"` | Name of the topic and the role, and the start of the names of all rules |
-| `kms_key_arn` | `string` | `null` | Your own KMS key to encrypt the messages while SNS stores them. Its key policy must let IAM policies of the account decide, as the one of [`kms`](../kms/README.md) does. If somebody disables this key, no alerts arrive, not even about that. |
-| `tags` | `map(string)` | `{}` | Tags for all resources |
-
-**Keep the three regions.** AWS reports all changes to users and roles in `us-east-1`, wherever you are, and sign-ins of the root user in one of the three.
-
-**Choose the expected roles with care.** If somebody steals one of them, you will not hear about new access that they give themselves.
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| email_addresses | Who gets the alerts. Each address first gets an email from AWS with a link to confirm. | `set(string)` | n/a | yes |
+| expected_role_arns | Roles that change access, keys and buckets as their job, for example the one that runs Terraform. Such changes by them send no alert, everything else still does. | `set(string)` | `[]` | no |
+| kms_key_arn | Your own KMS key to encrypt the messages while SNS stores them. Its key policy must let IAM policies of the account decide, as the one of the module kms does. If somebody disables this key, no alerts arrive, not even about that. Null stores them without a key. | `string` | `null` | no |
+| name | Name of the topic and the role, and the start of the names of all rules. | `string` | `"account-alerts"` | no |
+| other_regions | Regions to watch besides the one of the provider. AWS reports all changes to IAM in us-east-1, and sign-ins of the root user in one of these three. | `set(string)` | ```[ "us-east-1", "us-east-2", "us-west-2" ]``` | no |
+| tags | Tags for all resources. | `map(string)` | `{}` | no |
 
 ## Outputs
 
 | Name | Description |
-| --- | --- |
-| `topic_arn` | The SNS topic that all alerts go to. Subscribe more to it, for example a phone number or a queue. |
-| `rule_names` | Names of the rules, the same in every region |
+| ---- | ----------- |
+| rule_names | Names of the rules. They are the same in every region that is watched. |
+| topic_arn | The SNS topic that all alerts go to. Subscribe more to it, for example a phone number or a queue. |
+<!-- END_TF_DOCS -->
 
 ## Limits
 

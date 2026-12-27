@@ -27,7 +27,7 @@ The best one to start with is `iam-oidc`, because it replaces access keys in Git
 
 ```hcl
 module "github" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/iam-oidc?ref=v0.1.0"
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/iam-oidc?ref=main" # it will be in v0.2.0
 
   github_org  = "your-org"
   github_repo = "your-repo"
@@ -36,6 +36,16 @@ module "github" {
   #   gh api repos/your-org/your-repo --jq '.owner.id, .id'
   # github_owner_id      = "<first number>"
   # github_repository_id = "<second number>"
+
+  # What both roles can do at most.
+  create_permissions_boundary = false
+  permissions_boundary_arn    = "arn:aws:iam::aws:policy/PowerUserAccess"
+}
+
+# What the role for changes can do. The other one can only read.
+resource "aws_iam_role_policy_attachment" "apply" {
+  role       = module.github.apply_role_name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonS3FullAccess"
 }
 
 output "plan_role_arn" {
@@ -59,14 +69,17 @@ permissions:
 steps:
   - uses: aws-actions/configure-aws-credentials@v6
     with:
-      role-to-assume: arn:aws:iam::<account>:role/github-actions-tf-plan
+      role-to-assume: arn:aws:iam::<account>:role/github-actions-tf-plan # plan_role_arn
       aws-region: <region>
 ```
 
-**Good to know:**
+**The limit counts, whatever policies the roles get.** `PowerUserAccess` allows everything except managing users, roles and their rights. So somebody who gets into your workflow cannot make themselves an administrator.
 
-- **The role for changes can do nothing yet,** until you attach a policy to it.
-- **The limit on both roles is made for this project.** They can only use its services, and only S3 buckets with names that start with `aws-zero-trust-`. For example, they cannot read a Lambda function. [#10](https://github.com/kpdagrt22/aws-zero-trust-landing-zone-tf/issues/10) will change that.
+It is too narrow if your Terraform creates roles or gives them to a service, as most Lambda functions need. Then write a policy of your own, and use its ARN.
+
+**The other role can be used from every branch,** and it can also read data, such as files in S3. If not everybody who may push a branch should see that, [forbid it](modules/iam-oidc/README.md#use-it).
+
+Every other module has such an example in its README. CI tries them all from an empty folder.
 
 ## Set up everything
 
@@ -122,7 +135,7 @@ terraform test
 - **An administrator can delete the records of CloudTrail and Config.** Their bucket is in the same account, and `live/dev` deletes it together with everything else. The module [`audit-archive`](modules/audit-archive/README.md) keeps records that nobody can delete, but `live/dev` does not use it yet.
 - **Nobody gets a message** when Security Hub finds something, or GuardDuty something with a severity below 7. [`account-alerts`](modules/account-alerts/README.md) only reports serious threats and dangerous changes, and `live/dev` only uses it if you set `alert_email_addresses`.
 - **CI cannot create `live/dev`,** on purpose. An administrator does that with a short session.
-- **Names, for example of buckets and roles, belong to this project.** You can only change some of them.
+- **The names in `live/dev` and `live/foundation` belong to this project.** The modules can use yours, with `name_prefix`.
 
 ## More
 

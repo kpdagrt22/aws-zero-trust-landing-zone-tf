@@ -87,3 +87,58 @@ run "boundary" {
     error_message = "The boundary must allow access to the remote state and its lock."
   }
 }
+
+run "own_names" {
+  command = plan
+
+  variables {
+    name_prefix = "acme"
+  }
+
+  assert {
+    condition = !strcontains(data.aws_iam_policy_document.cicd_permissions_boundary.minified_json, "aws-zero-trust") && anytrue([
+      for s in data.aws_iam_policy_document.cicd_permissions_boundary.statement :
+      s.effect == "Deny" && contains(s.resources, "arn:aws:s3:::acme-audit-*")
+    ])
+    error_message = "The boundary must protect the audit bucket under its new name, and know no other names."
+  }
+}
+
+run "own_boundary" {
+  command = plan
+
+  variables {
+    create_permissions_boundary = false
+    permissions_boundary_arn    = "arn:aws:iam::aws:policy/PowerUserAccess"
+  }
+
+  assert {
+    condition = (
+      length(aws_iam_policy.cicd_permissions_boundary) == 0 &&
+      aws_iam_role.plan.permissions_boundary == var.permissions_boundary_arn &&
+      aws_iam_role.apply.permissions_boundary == var.permissions_boundary_arn
+    )
+    error_message = "Both roles must get the given boundary."
+  }
+}
+
+run "no_boundary_is_refused" {
+  command = plan
+
+  variables {
+    create_permissions_boundary = false
+  }
+
+  expect_failures = [var.permissions_boundary_arn]
+}
+
+# Otherwise somebody could believe that their boundary is used.
+run "two_boundaries_are_refused" {
+  command = plan
+
+  variables {
+    permissions_boundary_arn = "arn:aws:iam::aws:policy/PowerUserAccess"
+  }
+
+  expect_failures = [var.permissions_boundary_arn]
+}

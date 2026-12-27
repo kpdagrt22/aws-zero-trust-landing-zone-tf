@@ -1,5 +1,16 @@
+variable "name_prefix" {
+  description = "Start of the names of all resources, for example the name of your company or project. If CI manages them with the roles of iam-oidc, use the same prefix there."
+  type        = string
+  default     = "aws-zero-trust"
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{0,12}[a-z0-9]$", var.name_prefix))
+    error_message = "name_prefix must be 2-14 lowercase letters, digits, or hyphens, and begin and end with a letter or digit."
+  }
+}
+
 variable "environment" {
-  description = "Environment label used in resource and audit bucket names (2-12 lowercase characters so aws-zero-trust-audit-<environment>-<account>-<region> stays within S3's 63-character limit)."
+  description = "Environment label used in resource and audit bucket names (2-12 lowercase characters so <name_prefix>-audit-<environment>-<account>-<region> stays within S3's 63-character limit)."
   type        = string
   default     = "dev"
 
