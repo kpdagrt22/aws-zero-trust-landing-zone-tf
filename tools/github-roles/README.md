@@ -7,7 +7,7 @@ GitHub Actions can sign in to AWS without stored keys. Then only the trust polic
 ## Use it
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/kpdagrt22/aws-zero-trust-landing-zone-tf/v0.1.0/tools/github-roles/github_roles.py
+curl -fsSLO https://raw.githubusercontent.com/kpdagrt22/aws-zero-trust-landing-zone-tf/v0.2.0/tools/github-roles/github_roles.py
 python3 github_roles.py
 ```
 
