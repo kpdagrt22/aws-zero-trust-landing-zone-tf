@@ -6,7 +6,7 @@ Reusable security baseline bundling a shared hardened audit S3 bucket, multi-reg
 
 ```hcl
 module "kms" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/kms?ref=main" # it will be in v0.2.0
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/kms?ref=v0.2.0"
 
   name_prefix             = "acme"
   environment             = "prod"
@@ -14,7 +14,7 @@ module "kms" {
 }
 
 module "security_baseline" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/security-baseline?ref=main" # it will be in v0.2.0
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/security-baseline?ref=v0.2.0"
 
   name_prefix        = "acme"
   environment        = "prod"

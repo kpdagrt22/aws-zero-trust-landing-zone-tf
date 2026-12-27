@@ -11,7 +11,7 @@ A bucket for audit records that nobody can change or delete, not even an adminis
 
 ```hcl
 module "archive" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/audit-archive?ref=v0.1.0"
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/audit-archive?ref=v0.2.0"
 
   bucket_name         = "acme-audit-111122223333"
   retention_days      = 7

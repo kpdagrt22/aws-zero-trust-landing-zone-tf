@@ -8,7 +8,7 @@ The key is for the log of connections. You can use one that you have.
 
 ```hcl
 module "kms" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/kms?ref=main" # it will be in v0.2.0
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/kms?ref=v0.2.0"
 
   name_prefix             = "acme"
   environment             = "prod"
@@ -16,7 +16,7 @@ module "kms" {
 }
 
 module "vpc" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/vpc?ref=main" # it will be in v0.2.0
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/vpc?ref=v0.2.0"
 
   name_prefix             = "acme"
   environment             = "prod"

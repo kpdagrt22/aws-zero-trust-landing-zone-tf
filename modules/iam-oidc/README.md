@@ -6,7 +6,7 @@ Reusable module that creates a GitHub Actions OIDC provider (or reuses an existi
 
 ```hcl
 module "github" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/iam-oidc?ref=main" # it will be in v0.2.0
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/iam-oidc?ref=v0.2.0"
 
   github_org  = "your-org"
   github_repo = "your-repo"

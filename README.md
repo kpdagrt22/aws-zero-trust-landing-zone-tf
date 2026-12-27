@@ -27,7 +27,7 @@ The best one to start with is `iam-oidc`, because it replaces access keys in Git
 
 ```hcl
 module "github" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/iam-oidc?ref=main" # it will be in v0.2.0
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/iam-oidc?ref=v0.2.0"
 
   github_org  = "your-org"
   github_repo = "your-repo"

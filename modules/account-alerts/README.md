@@ -18,7 +18,7 @@ You also get an alert if such a change was tried and refused. For an attacker, t
 
 ```hcl
 module "alerts" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/account-alerts?ref=main" # it will be in v0.2.0
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/account-alerts?ref=v0.2.0"
 
   email_addresses = ["security@example.com"]
 

@@ -6,7 +6,7 @@ Reusable monthly AWS Cost budget with alert email notifications at fixed percent
 
 ```hcl
 module "budget" {
-  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/budgets?ref=v0.1.0"
+  source = "github.com/kpdagrt22/aws-zero-trust-landing-zone-tf//modules/budgets?ref=v0.2.0"
 
   budget_name           = "monthly-cost"
   monthly_limit_usd     = 50
